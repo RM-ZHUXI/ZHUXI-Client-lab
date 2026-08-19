@@ -1,3 +1,5 @@
+import { SEASON_2026_MESSAGE_TYPE_BY_NAME } from '../protocol/season2026'
+
 /**
  * MQTT 协议解析模块 (主进程版本)
  * 基于 messages.proto V1.0.0 (20251127) 定义
@@ -593,52 +595,8 @@ export interface ParsedMqttMessage {
  * 发布端约定 topic 名就是消息名（如 `GameStatus`），因此直接查表。
  * 同时保留若干 snake_case 路径做后向兼容。
  */
-const PASCAL_TO_MESSAGE_TYPE: Record<string, MessageType> = {
-  // 上行
-  KeyboardMouseControl: 'remote_control',
-  CustomControl: 'custom_byte_block',
-  RemoteControl: 'remote_control',
-  MapClickInfo: 'map_click_info_notify',
-  MapClickInfoNotify: 'map_click_info_notify',
-  AssemblyCommand: 'assembly_command',
-  RobotPerformanceSelectionCommand: 'robot_performance_selection_command',
-  HeroDeployModeEventCommand: 'hero_deploy_mode_event_command',
-  RuneActivateCommand: 'rune_activate_command',
-  DartCommand: 'dart_command',
-  SentryCtrlCommand: 'guard_ctrl_command',
-  GuardCtrlCommand: 'guard_ctrl_command',
-  AirSupportCommand: 'air_support_command',
-  CommonCommand: 'common_command',
-
-  // 下行
-  GameStatus: 'game_status',
-  GlobalUnitStatus: 'global_unit_status',
-  GlobalLogisticsStatus: 'global_logistics_status',
-  GlobalSpecialMechanism: 'global_special_mechanism',
-  Event: 'event',
-  RobotInjuryStat: 'robot_injury_stat',
-  RobotRespawnStatus: 'robot_respawn_status',
-  RobotStaticStatus: 'robot_static_status',
-  RobotDynamicStatus: 'robot_dynamic_status',
-  RobotModuleStatus: 'robot_module_status',
-  RobotPosition: 'robot_position',
-  Buff: 'buff',
-  PenaltyInfo: 'penalty_info',
-  RobotPathPlanInfo: 'robot_path_plan_info',
-  RadarInfoToClient: 'rader_info_to_client',
-  RaderInfoToClient: 'rader_info_to_client',
-  CustomByteBlock: 'custom_byte_block',
-  TechCoreMotionStateSync: 'tech_core_motion_state_sync',
-  RobotPerformanceSelectionSync: 'robot_performance_selection_sync',
-  DeployModeStatusSync: 'deploy_mode_status_sync',
-  RuneStatusSync: 'rune_status_sync',
-  SentryStatusSync: 'sentinel_status_sync',
-  SentinelStatusSync: 'sentinel_status_sync',
-  DartSelectTargetStatusSync: 'dart_select_target_status_sync',
-  SentryCtrlResult: 'guard_ctrl_result',
-  GuardCtrlResult: 'guard_ctrl_result',
-  AirSupportStatusSync: 'air_support_status_sync',
-}
+const PASCAL_TO_MESSAGE_TYPE: Readonly<Record<string, MessageType>> =
+  SEASON_2026_MESSAGE_TYPE_BY_NAME
 
 /**
  * 根据 MQTT topic 推断消息类型。

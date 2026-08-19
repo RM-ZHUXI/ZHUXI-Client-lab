@@ -1,3 +1,5 @@
+import { season2026 } from '../../protocol/season2026'
+
 /**
  * Dashboard 组件常量定义
  * 包含检测URL、视频约束、性能预设等配置常量
@@ -58,9 +60,9 @@ export const HEAT_SIMULATION_INTERVAL = 200
  * 默认 UDP 配置
  */
 export const DEFAULT_UDP_CONFIG = {
-  host: '0.0.0.0',
+  host: season2026.udp.bindHost,
   sourceHost: '',
-  port: 3334,
+  port: season2026.udp.port,
   bufferSize: 4 * 1024 * 1024,
   codec: 'auto' as const
 }
@@ -82,40 +84,12 @@ export const UDP_CODEC_OPTIONS = [
  * 主题名称直接使用 Proto 消息名称，无前缀
  */
 export const DEFAULT_MQTT_CONFIG = {
-  brokerUrl: 'mqtt://192.168.12.1:3333',
-  port: 3333,
+  brokerUrl: season2026.mqtt.brokerUrl,
+  port: season2026.mqtt.port,
   clientId: '',
   username: '',
   password: '',
-  topics: [
-    // 下行消息 (服务器 -> 客户端)
-    'GameStatus',
-    'GlobalUnitStatus',
-    'GlobalLogisticsStatus',
-    'GlobalSpecialMechanism',
-    'Event',
-    'RobotInjuryStat',
-    'RobotRespawnStatus',
-    'RobotStaticStatus',
-    'RobotDynamicStatus',
-    'RobotModuleStatus',
-    'RobotPosition',
-    'Buff',
-    'PenaltyInfo',
-    'RobotPathPlanInfo',
-    'RadarInfoToClient',
-    'CustomByteBlock',
-    'TechCoreMotionStateSync',
-    'RobotPerformanceSelectionSync',
-    'DeployModeStatusSync',
-    'RuneStatusSync',
-    'SentryStatusSync',
-    'DartSelectTargetStatusSync',
-    'SentryCtrlResult',
-    'AirSupportStatusSync',
-    'MapClickInfoNotify',
-    'CommonCommand'
-  ]
+  topics: [...season2026.mqtt.topics]
 }
 
 /**
