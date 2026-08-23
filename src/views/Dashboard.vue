@@ -40,6 +40,11 @@ import VideoZoomStatus from '@/components/VideoZoomStatus.vue'
 import RoboModeSettings from '@/components/Dashboard/RoboModeSettings.vue'
 import DashboardConfigManager from '@/components/Dashboard/DashboardConfigManager.vue'
 import type { DashboardLayoutConfig } from '@/components/Dashboard/DashboardConfigManager.vue'
+import { createNeutralControlIntent, type ControlIntent } from '@/domain/control/ControlIntent'
+import {
+  controlIntentToSeason2026Payload,
+  type Season2026KeyboardMouseControlPayload
+} from '@/domain/control/keyboardMouseControl'
 
 // 导入 Pinia Store
 import { useDashboardStore } from '../store'
@@ -612,25 +617,11 @@ const videoZoomText = computed(() => `${videoZoom.value.toFixed(1)}x`)
 const globalHotkeys = ref<GlobalHotkeys>(loadSavedGlobalHotkeys())
 const recordingHotkeyAction = ref<GlobalHotkeyAction | null>(null)
 
-interface KeyboardMouseControlFrame {
-  mouseX: number
-  mouseY: number
-  mouseZ: number
-  leftButtonDown: boolean
-  rightButtonDown: boolean
-  midButtonDown: boolean
-  keyboardValue: number
-}
+type KeyboardMouseControlFrame = Season2026KeyboardMouseControlPayload
 
-const ZERO_KEYBOARD_MOUSE_CONTROL_FRAME: KeyboardMouseControlFrame = {
-  mouseX: 0,
-  mouseY: 0,
-  mouseZ: 0,
-  leftButtonDown: false,
-  rightButtonDown: false,
-  midButtonDown: false,
-  keyboardValue: 0
-}
+const ZERO_KEYBOARD_MOUSE_CONTROL_FRAME = controlIntentToSeason2026Payload(
+  createNeutralControlIntent()
+)
 
 const ROBO_CONTROL_TOPIC = 'KeyboardMouseControl'
 const ROBO_CONTROL_LEGACY_TOPIC = 'robot/client/keyboard_mouse'
@@ -2706,8 +2697,8 @@ async function publishKeyboardMouseControl(
 /**
  * 处理机器人操控组件控制帧
  */
-function handleRoboControlFrame(frame: KeyboardMouseControlFrame): void {
-  void publishKeyboardMouseControl(frame)
+function handleRoboControlIntent(intent: ControlIntent): void {
+  void publishKeyboardMouseControl(controlIntentToSeason2026Payload(intent))
 }
 
 /**
@@ -4873,7 +4864,7 @@ const handlePlaceGraphicTemplate = (payload: {
     <RoboControl
       :enabled="!isAnyMenuOpen"
       :hud-edit-mode="isHudInteractive"
-      @control-frame="handleRoboControlFrame"
+      @control-frame="handleRoboControlIntent"
       @capture-change="handleCaptureChange"
     />
 
