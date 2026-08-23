@@ -44,6 +44,8 @@ let lastEmittedLeftButtonDown = false
 let lastEmittedRightButtonDown = false
 let lastEmittedMidButtonDown = false
 let lastEmittedKeyboardValue = 0
+let inputTrusted = true
+let acceptMouseButtonsFromMovement = true
 
 const CAPTURE_LISTENER_OPTIONS: AddEventListenerOptions = { capture: true }
 const WHEEL_LISTENER_OPTIONS: AddEventListenerOptions = { capture: true, passive: false }
@@ -159,6 +161,22 @@ function resetControlState(): void {
   lastMouseClientY = null
 }
 
+function isControlInputTrusted(): boolean {
+  return document.hasFocus() && document.visibilityState === 'visible'
+}
+
+function syncControlInputTrust(): void {
+  const nextInputTrusted = isControlInputTrusted()
+  if (nextInputTrusted === inputTrusted) return
+
+  inputTrusted = nextInputTrusted
+  if (!inputTrusted && isCaptured.value) {
+    acceptMouseButtonsFromMovement = false
+    resetControlState()
+    emitNeutralFrame()
+  }
+}
+
 function requestPointerLock(): void {
   const captureLayer = captureLayerRef.value
   if (!captureLayer || document.pointerLockElement === captureLayer) return
@@ -192,7 +210,7 @@ function queueEnterCapture(delay = 100): void {
 }
 
 function handleMouseMove(event: MouseEvent): void {
-  if (!isCaptured.value) return
+  if (!isCaptured.value || !inputTrusted) return
 
   event.preventDefault()
   event.stopPropagation()
@@ -218,13 +236,17 @@ function handleMouseMove(event: MouseEvent): void {
   mouseXAccumulator += deltaX
   mouseYAccumulator += deltaY
 
-  leftButtonDown = (event.buttons & 1) !== 0
-  rightButtonDown = (event.buttons & 2) !== 0
-  midButtonDown = (event.buttons & 4) !== 0
+  if (acceptMouseButtonsFromMovement) {
+    leftButtonDown = (event.buttons & 1) !== 0
+    rightButtonDown = (event.buttons & 2) !== 0
+    midButtonDown = (event.buttons & 4) !== 0
+  } else if (event.buttons === 0) {
+    acceptMouseButtonsFromMovement = true
+  }
 }
 
 function handleMouseDown(event: MouseEvent): void {
-  if (!isCaptured.value) return
+  if (!isCaptured.value || !inputTrusted) return
 
   event.preventDefault()
   event.stopPropagation()
@@ -243,7 +265,7 @@ function handleMouseDown(event: MouseEvent): void {
 }
 
 function handleMouseUp(event: MouseEvent): void {
-  if (!isCaptured.value) return
+  if (!isCaptured.value || !inputTrusted) return
 
   event.preventDefault()
   event.stopPropagation()
@@ -255,10 +277,14 @@ function handleMouseUp(event: MouseEvent): void {
   } else if (event.button === 2) {
     rightButtonDown = false
   }
+
+  if (event.buttons === 0) {
+    acceptMouseButtonsFromMovement = true
+  }
 }
 
 function handleWheel(event: WheelEvent): void {
-  if (!isCaptured.value) return
+  if (!isCaptured.value || !inputTrusted) return
 
   event.preventDefault()
   event.stopPropagation()
@@ -271,7 +297,7 @@ function handleWheel(event: WheelEvent): void {
 }
 
 function handleContextMenu(event: MouseEvent): void {
-  if (!isCaptured.value) return
+  if (!isCaptured.value || !inputTrusted) return
   event.preventDefault()
   event.stopPropagation()
 }
@@ -283,12 +309,6 @@ function preventRobotKeyDefault(event: KeyboardEvent): void {
 function preventCaptureExitKey(event: KeyboardEvent): void {
   event.preventDefault()
   event.stopPropagation()
-}
-
-function handleWindowBlur(): void {
-  if (!isCaptured.value) return
-  resetControlState()
-  emitNeutralFrame()
 }
 
 function handleKeyDown(event: KeyboardEvent): void {
@@ -303,9 +323,13 @@ function handleKeyDown(event: KeyboardEvent): void {
     return
   }
 
-  if (!isCaptured.value) return
+  if (!isCaptured.value || !inputTrusted) return
 
   if (isRobotControlKey(event.code)) {
+    if (event.repeat && !pressedCodes.has(event.code)) {
+      preventRobotKeyDefault(event)
+      return
+    }
     pressedCodes.add(event.code)
     preventRobotKeyDefault(event)
   }
@@ -336,6 +360,8 @@ function enterCapture(): void {
   if (isCaptured.value || !shouldCapture.value) return
 
   resetControlState()
+  inputTrusted = isControlInputTrusted()
+  acceptMouseButtonsFromMovement = inputTrusted
   isCaptured.value = true
   startControlFrameTimer()
   emitNeutralFrame()
@@ -370,6 +396,7 @@ watch(
 )
 
 onMounted(() => {
+  inputTrusted = isControlInputTrusted()
   document.addEventListener('mousemove', handleMouseMove, CAPTURE_LISTENER_OPTIONS)
   document.addEventListener('mousedown', handleMouseDown, CAPTURE_LISTENER_OPTIONS)
   document.addEventListener('mouseup', handleMouseUp, CAPTURE_LISTENER_OPTIONS)
@@ -377,7 +404,9 @@ onMounted(() => {
   document.addEventListener('contextmenu', handleContextMenu, CAPTURE_LISTENER_OPTIONS)
   document.addEventListener('keydown', handleKeyDown, true)
   document.addEventListener('keyup', handleKeyUp, true)
-  window.addEventListener('blur', handleWindowBlur)
+  window.addEventListener('blur', syncControlInputTrust)
+  window.addEventListener('focus', syncControlInputTrust)
+  document.addEventListener('visibilitychange', syncControlInputTrust)
 })
 
 onUnmounted(() => {
@@ -391,7 +420,9 @@ onUnmounted(() => {
   document.removeEventListener('contextmenu', handleContextMenu, CAPTURE_LISTENER_OPTIONS)
   document.removeEventListener('keydown', handleKeyDown, true)
   document.removeEventListener('keyup', handleKeyUp, true)
-  window.removeEventListener('blur', handleWindowBlur)
+  window.removeEventListener('blur', syncControlInputTrust)
+  window.removeEventListener('focus', syncControlInputTrust)
+  document.removeEventListener('visibilitychange', syncControlInputTrust)
 })
 
 defineExpose({

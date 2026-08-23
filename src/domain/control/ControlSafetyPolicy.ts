@@ -1,17 +1,23 @@
-import type { ControlIntent } from './ControlIntent'
+import { createNeutralControlIntent, type ControlIntent } from './ControlIntent'
 
 export interface ControlSafetyContext {
   readonly transportConnected: boolean
+  readonly operatorFocused: boolean
+  readonly documentVisible: boolean
 }
 
 export interface ControlSafetyResult {
-  readonly decision: 'allow'
+  readonly decision: 'allow' | 'neutralize'
   readonly intent: ControlIntent
 }
 
-export function applyLegacy2026ControlSafetyPolicy(
+export function applyControlSafetyPolicy(
   intent: ControlIntent,
-  _context: ControlSafetyContext
+  context: ControlSafetyContext
 ): ControlSafetyResult {
+  if (!context.operatorFocused || !context.documentVisible) {
+    return { decision: 'neutralize', intent: createNeutralControlIntent() }
+  }
+
   return { decision: 'allow', intent }
 }

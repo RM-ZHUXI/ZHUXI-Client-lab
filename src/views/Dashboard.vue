@@ -41,7 +41,10 @@ import RoboModeSettings from '@/components/Dashboard/RoboModeSettings.vue'
 import DashboardConfigManager from '@/components/Dashboard/DashboardConfigManager.vue'
 import type { DashboardLayoutConfig } from '@/components/Dashboard/DashboardConfigManager.vue'
 import { createNeutralControlIntent, type ControlIntent } from '@/domain/control/ControlIntent'
-import { applyLegacy2026ControlSafetyPolicy } from '@/domain/control/ControlSafetyPolicy'
+import {
+  applyControlSafetyPolicy,
+  type ControlSafetyResult
+} from '@/domain/control/ControlSafetyPolicy'
 import {
   controlIntentToSeason2026Payload,
   type Season2026KeyboardMouseControlPayload
@@ -620,12 +623,22 @@ const recordingHotkeyAction = ref<GlobalHotkeyAction | null>(null)
 
 type KeyboardMouseControlFrame = Season2026KeyboardMouseControlPayload
 
-function encodeApprovedControlIntent(intent: ControlIntent): KeyboardMouseControlFrame {
-  const result = applyLegacy2026ControlSafetyPolicy(intent, {
-    transportConnected: mqttStatus.value === 'connected'
+type ApprovedControlFrame = {
+  readonly decision: ControlSafetyResult['decision']
+  readonly frame: KeyboardMouseControlFrame
+}
+
+function approveAndEncodeControlIntent(intent: ControlIntent): ApprovedControlFrame {
+  const result = applyControlSafetyPolicy(intent, {
+    transportConnected: mqttStatus.value === 'connected',
+    operatorFocused: document.hasFocus(),
+    documentVisible: document.visibilityState === 'visible'
   })
 
-  return controlIntentToSeason2026Payload(result.intent)
+  return {
+    decision: result.decision,
+    frame: controlIntentToSeason2026Payload(result.intent)
+  }
 }
 
 const ROBO_CONTROL_TOPIC = 'KeyboardMouseControl'
@@ -673,6 +686,7 @@ type DashboardMqttMessage = {
 
 let roboControlPublishInFlight = 0
 let queuedRoboControlFrame: KeyboardMouseControlFrame | null = null
+let forcedRoboControlFrame: KeyboardMouseControlFrame | null = null
 let lastRoboControlPublishWarningAt = 0
 let lastRoboControlPublishErrorAt = 0
 let lastRoboControlDebugAt = 0
@@ -836,7 +850,7 @@ function recordRoboControlDebug(frame: KeyboardMouseControlFrame, sent = false, 
     sent: roboControlDebugSent,
     dropped: roboControlDebugDropped,
     inFlight: roboControlPublishInFlight,
-    queued: Boolean(queuedRoboControlFrame),
+    queued: Boolean(forcedRoboControlFrame || queuedRoboControlFrame),
     mqttStatus: mqttStatus.value,
     lastFrame: frame,
     isZero: isZeroKeyboardMouseControlFrame(frame)
@@ -2656,11 +2670,13 @@ async function publishKeyboardMouseControl(
   }
 
   if (roboControlPublishInFlight >= ROBO_CONTROL_MAX_IN_FLIGHT) {
-    queuedRoboControlFrame = options.force
-      ? frame
-      : queuedRoboControlFrame
+    if (options.force) {
+      forcedRoboControlFrame = frame
+    } else {
+      queuedRoboControlFrame = queuedRoboControlFrame
         ? mergeKeyboardMouseControlFrames(queuedRoboControlFrame, frame)
         : frame
+    }
     recordRoboControlDebug(frame, false, true)
     return
   }
@@ -2691,19 +2707,41 @@ async function publishKeyboardMouseControl(
     }
   } finally {
     roboControlPublishInFlight = Math.max(0, roboControlPublishInFlight - 1)
-    if (roboControlPublishInFlight < ROBO_CONTROL_MAX_IN_FLIGHT && queuedRoboControlFrame) {
-      const nextFrame = queuedRoboControlFrame
-      queuedRoboControlFrame = null
-      void publishKeyboardMouseControl(nextFrame)
+    const nextFrame = forcedRoboControlFrame ?? queuedRoboControlFrame
+    if (roboControlPublishInFlight < ROBO_CONTROL_MAX_IN_FLIGHT && nextFrame) {
+      const nextFrameIsForced = forcedRoboControlFrame !== null
+      if (nextFrameIsForced) {
+        forcedRoboControlFrame = null
+      } else {
+        queuedRoboControlFrame = null
+      }
+      void publishKeyboardMouseControl(nextFrame, { force: nextFrameIsForced })
     }
   }
+}
+
+function publishRoboControlIntent(
+  intent: ControlIntent,
+  options: RoboControlPublishOptions = {}
+): void {
+  const approved = approveAndEncodeControlIntent(intent)
+  const neutralized = approved.decision === 'neutralize'
+
+  if (neutralized) {
+    queuedRoboControlFrame = null
+    forcedRoboControlFrame = null
+  }
+
+  void publishKeyboardMouseControl(approved.frame, {
+    force: options.force || neutralized
+  })
 }
 
 /**
  * 处理机器人操控组件控制帧
  */
 function handleRoboControlIntent(intent: ControlIntent): void {
-  void publishKeyboardMouseControl(encodeApprovedControlIntent(intent))
+  publishRoboControlIntent(intent)
 }
 
 /**
@@ -2713,9 +2751,8 @@ function handleCaptureChange(captured: boolean): void {
   isMouseCaptured.value = captured
   if (!captured) {
     queuedRoboControlFrame = null
-    void publishKeyboardMouseControl(encodeApprovedControlIntent(createNeutralControlIntent()), {
-      force: true
-    })
+    forcedRoboControlFrame = null
+    publishRoboControlIntent(createNeutralControlIntent(), { force: true })
   }
   console.log('[Dashboard] 鼠标捕获状态:', captured ? '已捕获' : '已释放')
 }

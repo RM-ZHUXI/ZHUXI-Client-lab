@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createNeutralControlIntent, type ControlIntent } from '../ControlIntent'
 import {
-  applyLegacy2026ControlSafetyPolicy,
+  applyControlSafetyPolicy,
   type ControlSafetyContext
 } from '../ControlSafetyPolicy'
 import {
@@ -9,8 +9,15 @@ import {
   keyboardMouseInputToControlIntent
 } from '../keyboardMouseControl'
 
-const CONNECTED_CONTEXT: ControlSafetyContext = { transportConnected: true }
-const DISCONNECTED_CONTEXT: ControlSafetyContext = { transportConnected: false }
+const CONNECTED_CONTEXT: ControlSafetyContext = {
+  transportConnected: true,
+  operatorFocused: true,
+  documentVisible: true
+}
+const DISCONNECTED_CONTEXT: ControlSafetyContext = {
+  ...CONNECTED_CONTEXT,
+  transportConnected: false
+}
 
 function createIntent(overrides: Partial<ControlIntent> = {}): ControlIntent {
   return {
@@ -29,7 +36,7 @@ function expectAllowedUnchanged(
   intent: ControlIntent,
   context: ControlSafetyContext = CONNECTED_CONTEXT
 ): void {
-  const result = applyLegacy2026ControlSafetyPolicy(intent, context)
+  const result = applyControlSafetyPolicy(intent, context)
 
   expect(result.decision).toBe('allow')
   expect(result.intent).toBe(intent)
@@ -57,7 +64,7 @@ const representativeIntents: Array<[string, ControlIntent]> = [
   ['mouse', mouseIntent]
 ]
 
-describe('legacy 2026 control safety policy', () => {
+describe('focused control safety policy compatibility', () => {
   it('allows a neutral intent unchanged', () => {
     expectAllowedUnchanged(createNeutralControlIntent())
   })
@@ -72,14 +79,14 @@ describe('legacy 2026 control safety policy', () => {
 
   it('allows combined keyboard input unchanged', () => {
     const intent = createIntent({ pressedControls: ['forward', 'right', 'shift', 'q'] })
-    const result = applyLegacy2026ControlSafetyPolicy(intent, CONNECTED_CONTEXT)
+    const result = applyControlSafetyPolicy(intent, CONNECTED_CONTEXT)
 
     expect(result.intent).toBe(intent)
     expect(controlIntentToSeason2026Payload(result.intent).keyboardValue).toBe(89)
   })
 
   it('allows mouse-derived input unchanged', () => {
-    const result = applyLegacy2026ControlSafetyPolicy(mouseIntent, CONNECTED_CONTEXT)
+    const result = applyControlSafetyPolicy(mouseIntent, CONNECTED_CONTEXT)
 
     expect(result.intent).toBe(mouseIntent)
     expect(controlIntentToSeason2026Payload(result.intent)).toEqual({
@@ -99,11 +106,15 @@ describe('legacy 2026 control safety policy', () => {
       aimDeltaX: 4,
       pressedControls: Object.freeze(['forward', 'right'] as const)
     })
-    const context: ControlSafetyContext = Object.freeze({ transportConnected: false })
+    const context: ControlSafetyContext = Object.freeze({
+      transportConnected: false,
+      operatorFocused: true,
+      documentVisible: true
+    })
     const intentBefore = JSON.stringify(intent)
     const contextBefore = JSON.stringify(context)
 
-    const result = applyLegacy2026ControlSafetyPolicy(intent, context)
+    const result = applyControlSafetyPolicy(intent, context)
 
     expect(result.intent).toBe(intent)
     expect(JSON.stringify(intent)).toBe(intentBefore)
@@ -119,7 +130,7 @@ describe('legacy 2026 control safety policy', () => {
   it.each(representativeIntents)(
     'keeps the %s 2026 payload equivalent',
     (_label, intent) => {
-      const result = applyLegacy2026ControlSafetyPolicy(intent, CONNECTED_CONTEXT)
+      const result = applyControlSafetyPolicy(intent, CONNECTED_CONTEXT)
 
       expect(controlIntentToSeason2026Payload(result.intent)).toEqual(
         controlIntentToSeason2026Payload(intent)
