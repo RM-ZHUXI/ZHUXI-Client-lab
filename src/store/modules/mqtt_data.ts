@@ -8,6 +8,10 @@ import { defineStore } from 'pinia'
 import { ref, computed, reactive } from 'vue'
 import { showWarning, dismissMessage } from './message_service'
 import {
+  getSeason2026RobotIdByHealthIndex,
+  getSeason2026RobotTeam
+} from '../../domain/robot/season2026Roster'
+import {
   CurrentStage,
   BaseStatus,
   OutpostStatus,
@@ -50,9 +54,6 @@ const MAX_MESSAGE_HISTORY = 80
 
 /** 最大保留的事件数 */
 const MAX_EVENT_HISTORY = 100
-
-/** 机器人数量（每队） */
-const ROBOTS_PER_TEAM = 7
 
 const mqttVerboseLogs =
   import.meta.env.DEV &&
@@ -716,7 +717,7 @@ export const useMqttDataStore = defineStore('mqttData', () => {
    */
   function getRobotTeam(robotId: number): 'red' | 'blue' {
     // RoboMaster 规则: 1-7 红队, 101-107 蓝队
-    return robotId < 100 ? 'red' : 'blue'
+    return getSeason2026RobotTeam(robotId)
   }
 
   // ==================== 消息处理方法 ====================
@@ -737,7 +738,7 @@ export const useMqttDataStore = defineStore('mqttData', () => {
 
     // 同步机器人血量到机器人数据
     status.robotHealth.forEach((hp, index) => {
-      const robotId = index < ROBOTS_PER_TEAM ? index + 1 : index - ROBOTS_PER_TEAM + 101
+      const robotId = getSeason2026RobotIdByHealthIndex(index)
       const team = getRobotTeam(robotId)
       const robot = getOrCreateRobot(robotId, team)
       robot.currentHealth = hp

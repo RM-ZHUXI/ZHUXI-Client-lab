@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, onUnmounted, computed, onActivated, onDeactivated } from 'vue'
 import HudPanel from '@/components/HudPanel.vue'
+import { season2026TelemetryRoster } from '@/domain/robot/season2026Roster'
+import type { RobotTeam } from '@/domain/robot/RobotIdentity'
 
-type Team = 'red' | 'blue'
 type Robot = {
   id: string
-  team: Team
+  team: RobotTeam
   x: number
   y: number
   hp: number
@@ -52,7 +53,6 @@ const blueTeamRobots = computed(() => robots.filter((r) => r.team === 'blue'))
 // Initialize sample robots
 function initSampleRobots() {
   robots.splice(0, robots.length)
-  const ids = ['1', '2', '3', '4', '6', '7']
   // --- 新增: 获取边界框范围 ---
   const minX = Math.min(corners[0].x, corners[1].x, corners[2].x, corners[3].x) * 100
   const maxX = Math.max(corners[0].x, corners[1].x, corners[2].x, corners[3].x) * 100
@@ -63,12 +63,12 @@ function initSampleRobots() {
   // --- 结束 ---
 
   // Red Team
-  ids.forEach((id) => {
+  season2026TelemetryRoster.filter(({ team }) => team === 'red').forEach((identity) => {
     const initX = Math.random() * (rangeX / 2) + minX
     const initY = Math.random() * rangeY + minY
     robots.push({
-      id: `R${id}`,
-      team: 'red',
+      id: identity.displayId,
+      team: identity.team,
       x: initX,
       y: initY,
       // 初始化渲染位置与实际位置相同
@@ -80,12 +80,12 @@ function initSampleRobots() {
     })
   })
   // Blue Team
-  ids.forEach((id) => {
+  season2026TelemetryRoster.filter(({ team }) => team === 'blue').forEach((identity) => {
     const initX = Math.random() * (rangeX / 2) + (minX + rangeX / 2)
     const initY = Math.random() * rangeY + minY
     robots.push({
-      id: `B${id}`,
-      team: 'blue',
+      id: identity.displayId,
+      team: identity.team,
       x: initX,
       y: initY,
       // 初始化渲染位置与实际位置相同
