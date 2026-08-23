@@ -41,6 +41,7 @@ import RoboModeSettings from '@/components/Dashboard/RoboModeSettings.vue'
 import DashboardConfigManager from '@/components/Dashboard/DashboardConfigManager.vue'
 import type { DashboardLayoutConfig } from '@/components/Dashboard/DashboardConfigManager.vue'
 import { createNeutralControlIntent, type ControlIntent } from '@/domain/control/ControlIntent'
+import { applyLegacy2026ControlSafetyPolicy } from '@/domain/control/ControlSafetyPolicy'
 import {
   controlIntentToSeason2026Payload,
   type Season2026KeyboardMouseControlPayload
@@ -619,9 +620,13 @@ const recordingHotkeyAction = ref<GlobalHotkeyAction | null>(null)
 
 type KeyboardMouseControlFrame = Season2026KeyboardMouseControlPayload
 
-const ZERO_KEYBOARD_MOUSE_CONTROL_FRAME = controlIntentToSeason2026Payload(
-  createNeutralControlIntent()
-)
+function encodeApprovedControlIntent(intent: ControlIntent): KeyboardMouseControlFrame {
+  const result = applyLegacy2026ControlSafetyPolicy(intent, {
+    transportConnected: mqttStatus.value === 'connected'
+  })
+
+  return controlIntentToSeason2026Payload(result.intent)
+}
 
 const ROBO_CONTROL_TOPIC = 'KeyboardMouseControl'
 const ROBO_CONTROL_LEGACY_TOPIC = 'robot/client/keyboard_mouse'
@@ -2698,7 +2703,7 @@ async function publishKeyboardMouseControl(
  * 处理机器人操控组件控制帧
  */
 function handleRoboControlIntent(intent: ControlIntent): void {
-  void publishKeyboardMouseControl(controlIntentToSeason2026Payload(intent))
+  void publishKeyboardMouseControl(encodeApprovedControlIntent(intent))
 }
 
 /**
@@ -2708,7 +2713,9 @@ function handleCaptureChange(captured: boolean): void {
   isMouseCaptured.value = captured
   if (!captured) {
     queuedRoboControlFrame = null
-    void publishKeyboardMouseControl(ZERO_KEYBOARD_MOUSE_CONTROL_FRAME, { force: true })
+    void publishKeyboardMouseControl(encodeApprovedControlIntent(createNeutralControlIntent()), {
+      force: true
+    })
   }
   console.log('[Dashboard] 鼠标捕获状态:', captured ? '已捕获' : '已释放')
 }
