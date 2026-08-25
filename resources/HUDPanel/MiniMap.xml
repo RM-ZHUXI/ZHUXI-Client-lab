@@ -32,7 +32,6 @@
   <content>
     <component>MiniMap</component>
     <props>
-      <mapImageSrc>/Map.png</mapImageSrc>
       <showGrid>false</showGrid>
       <showLegend>true</showLegend>
       <opacity>0.85</opacity>
