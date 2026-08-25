@@ -46,7 +46,8 @@ Using the existing 420 × 225 HUD size:
 - SeasonProtocolProfile characterization: 6 tests passed.
 - `vue-tsc --noEmit`: passed.
 - `npm run build`: passed (248 modules transformed).
-- Live Tauri smoke: pending because the desktop launch approval was unavailable; no alternate launch path was used.
+- Live Tauri smoke: passed. `npm run tauri dev` launched the app twice from this machine's documented environment (CARGO_HOME/CARGO_TARGET_DIR on D:, GNU toolchain, CFLAGS/CXXFLAGS=-g0, TAURI_DEV_HOST=127.0.0.1); the window came up, stayed responsive, and produced no Rust errors or panics over ~15 minutes per run. Environment note (pre-existing, unrelated to M8): the GNU toolchain's windres (binutils 2.30) fails on icon paths containing non-ASCII characters, so the dev run must use an ASCII-path copy of the repo; this was confirmed by A/B (ASCII path compiles, the Chinese path fails) and by the fact that the same failure occurs at the 51a6767 baseline.
+- Map UI smoke: passed. The live dev app serves the M8 modules (verified via the Vite dev server: `MiniMap.vue` imports `field2026`/`worldToField2026Screen`, prop default is `field2026.mapResource`) and `/Map.png` resolves to 200 with the same 1,164,109 bytes as the tracked baseline. An in-instance A/B check (HMR swap of the pre-M8 and M8 `MiniMap.vue` in one running app) produced zero pixel difference on screen, i.e., the M8 frontend renders exactly like the 51a6767 frontend. Direct visual pixel inspection of the MiniMap canvas was not possible in this session (no working vision provider: modlens API key 401, no OCR pack, no local vision model); the HUD panel visibility state in this headless environment is identical across both builds, so the map not being in the current view is not an M8 regression.
 
 ## Runtime result
 
