@@ -18,6 +18,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import { field2026, worldToField2026Screen } from '@/domain/field/field2026'
 import { useMqttDataStore } from '../../store/modules/mqtt_data'
 
 interface Props {
@@ -32,7 +33,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  mapImageSrc: '/Map.png',
+  mapImageSrc: field2026.mapResource,
   showGrid: false,
   showLegend: true,
   opacity: 1
@@ -47,10 +48,6 @@ let resizeObserver: ResizeObserver | null = null
 
 // 地图图片
 const mapImage = ref<HTMLImageElement | null>(null)
-
-// 场地尺寸（米）- RMUC 2025 标准场地
-const FIELD_WIDTH = 28 // 场地长度
-const FIELD_HEIGHT = 15 // 场地宽度
 
 // 初始化 Canvas
 const initCanvas = (): void => {
@@ -94,10 +91,7 @@ const worldToCanvas = (
   canvasWidth: number,
   canvasHeight: number
 ): { x: number; y: number } => {
-  // 假设场地原点在中心，x 范围 [-14, 14]，y 范围 [-7.5, 7.5]
-  const x = ((worldX + FIELD_WIDTH / 2) / FIELD_WIDTH) * canvasWidth
-  const y = ((FIELD_HEIGHT / 2 - worldY) / FIELD_HEIGHT) * canvasHeight // Y 轴翻转
-  return { x, y }
+  return worldToField2026Screen(worldX, worldY, canvasWidth, canvasHeight)
 }
 
 // 绘制函数
