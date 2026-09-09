@@ -1,0 +1,361 @@
+{
+  "startedAt": "2026-09-09T15:16:31.292Z",
+  "head": "baf6d372b6b70a2ed46deba70662bd6a1446ba4a",
+  "scope": "2026 localhost MQTT; real Tauri, no robot/referee network",
+  "node": "v24.14.0",
+  "dependencyVersions": {
+    "aedes": "1.1.2",
+    "mqtt": "5.15.2"
+  },
+  "checks": {
+    "connect-subscribe": {
+      "status": "PASS",
+      "topics": [
+        "AirSupportStatusSync",
+        "Buff",
+        "CommonCommand",
+        "CustomByteBlock",
+        "DartSelectTargetStatusSync",
+        "DeployModeStatusSync",
+        "Event",
+        "GameStatus",
+        "GlobalLogisticsStatus",
+        "GlobalSpecialMechanism",
+        "GlobalUnitStatus",
+        "MapClickInfoNotify",
+        "PenaltyInfo",
+        "RadarInfoToClient",
+        "RobotDynamicStatus",
+        "RobotInjuryStat",
+        "RobotModuleStatus",
+        "RobotPathPlanInfo",
+        "RobotPerformanceSelectionSync",
+        "RobotPosition",
+        "RobotRespawnStatus",
+        "RobotStaticStatus",
+        "RuneStatusSync",
+        "SentryCtrlResult",
+        "SentryStatusSync",
+        "TechCoreMotionStateSync"
+      ]
+    },
+    "inbound-first": {
+      "status": "PASS",
+      "store": {
+        "currentRound": 2,
+        "totalRounds": 3,
+        "redScore": 10,
+        "blueScore": 20,
+        "currentStage": 4,
+        "stageCountdownSec": 300,
+        "stageElapsedSec": 120,
+        "isPaused": false
+      }
+    },
+    "malformed-and-recovery": {
+      "status": "PASS",
+      "store": {
+        "currentRound": 3,
+        "totalRounds": 3,
+        "redScore": 55,
+        "blueScore": 66,
+        "currentStage": 5,
+        "stageCountdownSec": 42,
+        "stageElapsedSec": 478,
+        "isPaused": true
+      }
+    },
+    "outbound-control": {
+      "status": "PASS",
+      "held": {
+        "topic": "KeyboardMouseControl",
+        "hex": "0800100018002001280030013800",
+        "data": {
+          "mouseX": 0,
+          "mouseY": 0,
+          "mouseZ": 0,
+          "leftButtonDown": true,
+          "rightButtonDown": false,
+          "keyboardValue": 1,
+          "midButtonDown": false
+        }
+      },
+      "neutral": {
+        "topic": "KeyboardMouseControl",
+        "hex": "0800100018002000280030003800",
+        "data": {
+          "mouseX": 0,
+          "mouseY": 0,
+          "mouseZ": 0,
+          "leftButtonDown": false,
+          "rightButtonDown": false,
+          "keyboardValue": 0,
+          "midButtonDown": false
+        }
+      }
+    },
+    "disconnect": {
+      "status": "PASS",
+      "raw": {
+        "connected": false,
+        "status": "reconnecting"
+      },
+      "shim": {
+        "status": "disconnected",
+        "connected": false
+      }
+    },
+    "reconnect-resubscribe-inbound": {
+      "status": "PASS",
+      "topics": [
+        "AirSupportStatusSync",
+        "Buff",
+        "CommonCommand",
+        "CustomByteBlock",
+        "DartSelectTargetStatusSync",
+        "DeployModeStatusSync",
+        "Event",
+        "GameStatus",
+        "GlobalLogisticsStatus",
+        "GlobalSpecialMechanism",
+        "GlobalUnitStatus",
+        "MapClickInfoNotify",
+        "PenaltyInfo",
+        "RadarInfoToClient",
+        "RobotDynamicStatus",
+        "RobotInjuryStat",
+        "RobotModuleStatus",
+        "RobotPathPlanInfo",
+        "RobotPerformanceSelectionSync",
+        "RobotPosition",
+        "RobotRespawnStatus",
+        "RobotStaticStatus",
+        "RuneStatusSync",
+        "SentryCtrlResult",
+        "SentryStatusSync",
+        "TechCoreMotionStateSync"
+      ],
+      "store": {
+        "currentRound": 2,
+        "totalRounds": 3,
+        "redScore": 10,
+        "blueScore": 20,
+        "currentStage": 4,
+        "stageCountdownSec": 300,
+        "stageElapsedSec": 120,
+        "isPaused": false
+      }
+    },
+    "alt-tab": {
+      "status": "PASS",
+      "lost": {
+        "focus": false,
+        "visible": "visible"
+      },
+      "neutralFrames": 6,
+      "staleFrames": [
+        "0800100018002000280030003800",
+        "0800100018002000280030003800"
+      ],
+      "fresh": {
+        "topic": "KeyboardMouseControl",
+        "hex": "0800100018002001280030013800",
+        "data": {
+          "mouseX": 0,
+          "mouseY": 0,
+          "mouseZ": 0,
+          "leftButtonDown": true,
+          "rightButtonDown": false,
+          "keyboardValue": 1,
+          "midButtonDown": false
+        }
+      },
+      "events": [
+        {
+          "type": "blur",
+          "trusted": true,
+          "focus": false,
+          "visible": "visible",
+          "time": 1788967044195
+        },
+        {
+          "type": "focus",
+          "trusted": true,
+          "focus": true,
+          "visible": "visible",
+          "time": 1788967067871
+        },
+        {
+          "type": "blur",
+          "trusted": true,
+          "focus": false,
+          "visible": "visible",
+          "time": 1788967067878
+        },
+        {
+          "type": "focus",
+          "trusted": true,
+          "focus": true,
+          "visible": "visible",
+          "time": 1788967067887
+        }
+      ],
+      "inFlightAllowanceMs": 150
+    },
+    "hidden": {
+      "status": "NOT_REVERIFIED",
+      "reason": "No required native focus/visibility transition within timeout",
+      "observed": {
+        "focus": false,
+        "visible": "visible"
+      },
+      "error": "Condition not met within 120000 ms",
+      "events": [
+        {
+          "type": "blur",
+          "trusted": true,
+          "focus": false,
+          "visible": "visible",
+          "time": 1788967044195
+        },
+        {
+          "type": "focus",
+          "trusted": true,
+          "focus": true,
+          "visible": "visible",
+          "time": 1788967067871
+        },
+        {
+          "type": "blur",
+          "trusted": true,
+          "focus": false,
+          "visible": "visible",
+          "time": 1788967067878
+        },
+        {
+          "type": "focus",
+          "trusted": true,
+          "focus": true,
+          "visible": "visible",
+          "time": 1788967067887
+        },
+        {
+          "type": "blur",
+          "trusted": true,
+          "focus": false,
+          "visible": "visible",
+          "time": 1788967083889
+        }
+      ],
+      "lastFrames": [
+        {
+          "topic": "KeyboardMouseControl",
+          "hex": "0800100018002000280030003800",
+          "data": {
+            "mouseX": 0,
+            "mouseY": 0,
+            "mouseZ": 0,
+            "leftButtonDown": false,
+            "rightButtonDown": false,
+            "keyboardValue": 0,
+            "midButtonDown": false
+          }
+        },
+        {
+          "topic": "KeyboardMouseControl",
+          "hex": "0800100018002000280030003800",
+          "data": {
+            "mouseX": 0,
+            "mouseY": 0,
+            "mouseZ": 0,
+            "leftButtonDown": false,
+            "rightButtonDown": false,
+            "keyboardValue": 0,
+            "midButtonDown": false
+          }
+        },
+        {
+          "topic": "KeyboardMouseControl",
+          "hex": "0800100018002000280030003800",
+          "data": {
+            "mouseX": 0,
+            "mouseY": 0,
+            "mouseZ": 0,
+            "leftButtonDown": false,
+            "rightButtonDown": false,
+            "keyboardValue": 0,
+            "midButtonDown": false
+          }
+        },
+        {
+          "topic": "KeyboardMouseControl",
+          "hex": "0800100018002000280030003800",
+          "data": {
+            "mouseX": 0,
+            "mouseY": 0,
+            "mouseZ": 0,
+            "leftButtonDown": false,
+            "rightButtonDown": false,
+            "keyboardValue": 0,
+            "midButtonDown": false
+          }
+        },
+        {
+          "topic": "KeyboardMouseControl",
+          "hex": "0800100018002000280030003800",
+          "data": {
+            "mouseX": 0,
+            "mouseY": 0,
+            "mouseZ": 0,
+            "leftButtonDown": false,
+            "rightButtonDown": false,
+            "keyboardValue": 0,
+            "midButtonDown": false
+          }
+        },
+        {
+          "topic": "KeyboardMouseControl",
+          "hex": "0800100018002000280030003800",
+          "data": {
+            "mouseX": 0,
+            "mouseY": 0,
+            "mouseZ": 0,
+            "leftButtonDown": false,
+            "rightButtonDown": false,
+            "keyboardValue": 0,
+            "midButtonDown": false
+          }
+        },
+        {
+          "topic": "KeyboardMouseControl",
+          "hex": "0800100018002000280030003800",
+          "data": {
+            "mouseX": 0,
+            "mouseY": 0,
+            "mouseZ": 0,
+            "leftButtonDown": false,
+            "rightButtonDown": false,
+            "keyboardValue": 0,
+            "midButtonDown": false
+          }
+        },
+        {
+          "topic": "KeyboardMouseControl",
+          "hex": "0800100018002000280030003800",
+          "data": {
+            "mouseX": 0,
+            "mouseY": 0,
+            "mouseZ": 0,
+            "leftButtonDown": false,
+            "rightButtonDown": false,
+            "keyboardValue": 0,
+            "midButtonDown": false
+          }
+        }
+      ]
+    }
+  },
+  "status": "FAILED",
+  "error": "Error: Condition not met within 120000 ms\n    at until (file:///D:/Users/Desktop/rm-client-lab/scripts/mqtt-acceptance/cdp.mjs:10:9)\n    at async focusCycle (file:///D:/Users/Desktop/rm-client-lab/scripts/mqtt-acceptance/verify.mjs:96:12)\n    at async file:///D:/Users/Desktop/rm-client-lab/scripts/mqtt-acceptance/verify.mjs:201:64",
+  "finishedAt": "2026-09-09T15:19:50.654Z"
+}

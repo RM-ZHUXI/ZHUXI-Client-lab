@@ -1,0 +1,542 @@
+[
+  {
+    "run": "20260909-230618-399",
+    "result": {
+      "startedAt": "2026-09-09T15:06:19.048Z",
+      "head": "baf6d372b6b70a2ed46deba70662bd6a1446ba4a",
+      "scope": "2026 localhost MQTT; real Tauri, no robot/referee network",
+      "checks": {
+        "connect-subscribe": {
+          "status": "PASS",
+          "topics": [
+            "AirSupportStatusSync",
+            "Buff",
+            "CommonCommand",
+            "CustomByteBlock",
+            "DartSelectTargetStatusSync",
+            "DeployModeStatusSync",
+            "Event",
+            "GameStatus",
+            "GlobalLogisticsStatus",
+            "GlobalSpecialMechanism",
+            "GlobalUnitStatus",
+            "MapClickInfoNotify",
+            "PenaltyInfo",
+            "RadarInfoToClient",
+            "RobotDynamicStatus",
+            "RobotInjuryStat",
+            "RobotModuleStatus",
+            "RobotPathPlanInfo",
+            "RobotPerformanceSelectionSync",
+            "RobotPosition",
+            "RobotRespawnStatus",
+            "RobotStaticStatus",
+            "RuneStatusSync",
+            "SentryCtrlResult",
+            "SentryStatusSync",
+            "TechCoreMotionStateSync"
+          ]
+        },
+        "inbound-first": {
+          "status": "PASS",
+          "store": {
+            "currentRound": 2,
+            "totalRounds": 3,
+            "redScore": 10,
+            "blueScore": 20,
+            "currentStage": 4,
+            "stageCountdownSec": 300,
+            "stageElapsedSec": 120,
+            "isPaused": false
+          }
+        },
+        "malformed-and-recovery": {
+          "status": "PASS",
+          "store": {
+            "currentRound": 3,
+            "totalRounds": 3,
+            "redScore": 55,
+            "blueScore": 66,
+            "currentStage": 5,
+            "stageCountdownSec": 42,
+            "stageElapsedSec": 478,
+            "isPaused": true
+          }
+        },
+        "outbound-control": {
+          "status": "PASS",
+          "held": {
+            "topic": "KeyboardMouseControl",
+            "hex": "0800100018002001280030013800",
+            "data": {
+              "mouseX": 0,
+              "mouseY": 0,
+              "mouseZ": 0,
+              "leftButtonDown": true,
+              "rightButtonDown": false,
+              "keyboardValue": 1,
+              "midButtonDown": false
+            }
+          },
+          "neutral": {
+            "topic": "KeyboardMouseControl",
+            "hex": "0800100018002000280030003800",
+            "data": {
+              "mouseX": 0,
+              "mouseY": 0,
+              "mouseZ": 0,
+              "leftButtonDown": false,
+              "rightButtonDown": false,
+              "keyboardValue": 0,
+              "midButtonDown": false
+            }
+          }
+        },
+        "disconnect": {
+          "status": "PASS",
+          "raw": {
+            "connected": false,
+            "status": "reconnecting"
+          },
+          "shim": {
+            "status": "disconnected",
+            "connected": false
+          }
+        },
+        "reconnect-resubscribe-inbound": {
+          "status": "PASS",
+          "topics": [
+            "AirSupportStatusSync",
+            "Buff",
+            "CommonCommand",
+            "CustomByteBlock",
+            "DartSelectTargetStatusSync",
+            "DeployModeStatusSync",
+            "Event",
+            "GameStatus",
+            "GlobalLogisticsStatus",
+            "GlobalSpecialMechanism",
+            "GlobalUnitStatus",
+            "MapClickInfoNotify",
+            "PenaltyInfo",
+            "RadarInfoToClient",
+            "RobotDynamicStatus",
+            "RobotInjuryStat",
+            "RobotModuleStatus",
+            "RobotPathPlanInfo",
+            "RobotPerformanceSelectionSync",
+            "RobotPosition",
+            "RobotRespawnStatus",
+            "RobotStaticStatus",
+            "RuneStatusSync",
+            "SentryCtrlResult",
+            "SentryStatusSync",
+            "TechCoreMotionStateSync"
+          ],
+          "store": {
+            "currentRound": 2,
+            "totalRounds": 3,
+            "redScore": 10,
+            "blueScore": 20,
+            "currentStage": 4,
+            "stageCountdownSec": 300,
+            "stageElapsedSec": 120,
+            "isPaused": false
+          }
+        },
+        "alt-tab": {
+          "status": "PASS",
+          "lost": {
+            "focus": false,
+            "visible": "visible"
+          },
+          "neutralFrames": 3,
+          "staleFrames": [
+            "0800100018002000280030003800",
+            "0800100018002000280030003800",
+            "0800100018002000280030003800"
+          ],
+          "fresh": {
+            "topic": "KeyboardMouseControl",
+            "hex": "0800100018002001280030013800",
+            "data": {
+              "mouseX": 0,
+              "mouseY": 0,
+              "mouseZ": 0,
+              "leftButtonDown": true,
+              "rightButtonDown": false,
+              "keyboardValue": 1,
+              "midButtonDown": false
+            }
+          },
+          "events": [
+            {
+              "type": "blur",
+              "trusted": true,
+              "focus": false,
+              "visible": "visible",
+              "time": 1788966513333
+            },
+            {
+              "type": "focus",
+              "trusted": true,
+              "focus": true,
+              "visible": "visible",
+              "time": 1788966513342
+            },
+            {
+              "type": "blur",
+              "trusted": true,
+              "focus": false,
+              "visible": "visible",
+              "time": 1788966526348
+            },
+            {
+              "type": "focus",
+              "trusted": true,
+              "focus": true,
+              "visible": "visible",
+              "time": 1788966543939
+            },
+            {
+              "type": "blur",
+              "trusted": true,
+              "focus": false,
+              "visible": "visible",
+              "time": 1788966543945
+            },
+            {
+              "type": "focus",
+              "trusted": true,
+              "focus": true,
+              "visible": "visible",
+              "time": 1788966543951
+            }
+          ],
+          "inFlightAllowanceMs": 150
+        }
+      },
+      "status": "FAILED",
+      "error": "Error: Condition not met within 120000 ms\n    at until (file:///D:/Users/Desktop/rm-client-lab/scripts/mqtt-acceptance/cdp.mjs:10:9)\n    at async focusCycle (file:///D:/Users/Desktop/rm-client-lab/scripts/mqtt-acceptance/verify.mjs:78:16)\n    at async file:///D:/Users/Desktop/rm-client-lab/scripts/mqtt-acceptance/verify.mjs:172:64",
+      "finishedAt": "2026-09-09T15:11:05.052Z"
+    }
+  },
+  {
+    "run": "20260909-231224-276",
+    "result": {
+      "startedAt": "2026-09-09T15:12:24.728Z",
+      "head": "baf6d372b6b70a2ed46deba70662bd6a1446ba4a",
+      "scope": "2026 localhost MQTT; real Tauri, no robot/referee network",
+      "node": "v24.14.0",
+      "dependencyVersions": {
+        "aedes": "1.1.2",
+        "mqtt": "5.15.2"
+      },
+      "checks": {
+        "connect-subscribe": {
+          "status": "PASS",
+          "topics": [
+            "AirSupportStatusSync",
+            "Buff",
+            "CommonCommand",
+            "CustomByteBlock",
+            "DartSelectTargetStatusSync",
+            "DeployModeStatusSync",
+            "Event",
+            "GameStatus",
+            "GlobalLogisticsStatus",
+            "GlobalSpecialMechanism",
+            "GlobalUnitStatus",
+            "MapClickInfoNotify",
+            "PenaltyInfo",
+            "RadarInfoToClient",
+            "RobotDynamicStatus",
+            "RobotInjuryStat",
+            "RobotModuleStatus",
+            "RobotPathPlanInfo",
+            "RobotPerformanceSelectionSync",
+            "RobotPosition",
+            "RobotRespawnStatus",
+            "RobotStaticStatus",
+            "RuneStatusSync",
+            "SentryCtrlResult",
+            "SentryStatusSync",
+            "TechCoreMotionStateSync"
+          ]
+        },
+        "inbound-first": {
+          "status": "PASS",
+          "store": {
+            "currentRound": 2,
+            "totalRounds": 3,
+            "redScore": 10,
+            "blueScore": 20,
+            "currentStage": 4,
+            "stageCountdownSec": 300,
+            "stageElapsedSec": 120,
+            "isPaused": false
+          }
+        },
+        "malformed-and-recovery": {
+          "status": "PASS",
+          "store": {
+            "currentRound": 3,
+            "totalRounds": 3,
+            "redScore": 55,
+            "blueScore": 66,
+            "currentStage": 5,
+            "stageCountdownSec": 42,
+            "stageElapsedSec": 478,
+            "isPaused": true
+          }
+        },
+        "outbound-control": {
+          "status": "PASS",
+          "held": {
+            "topic": "KeyboardMouseControl",
+            "hex": "0800100018002001280030013800",
+            "data": {
+              "mouseX": 0,
+              "mouseY": 0,
+              "mouseZ": 0,
+              "leftButtonDown": true,
+              "rightButtonDown": false,
+              "keyboardValue": 1,
+              "midButtonDown": false
+            }
+          },
+          "neutral": {
+            "topic": "KeyboardMouseControl",
+            "hex": "0800100018002000280030003800",
+            "data": {
+              "mouseX": 0,
+              "mouseY": 0,
+              "mouseZ": 0,
+              "leftButtonDown": false,
+              "rightButtonDown": false,
+              "keyboardValue": 0,
+              "midButtonDown": false
+            }
+          }
+        },
+        "disconnect": {
+          "status": "PASS",
+          "raw": {
+            "connected": false,
+            "status": "reconnecting"
+          },
+          "shim": {
+            "status": "disconnected",
+            "connected": false
+          }
+        },
+        "reconnect-resubscribe-inbound": {
+          "status": "PASS",
+          "topics": [
+            "AirSupportStatusSync",
+            "Buff",
+            "CommonCommand",
+            "CustomByteBlock",
+            "DartSelectTargetStatusSync",
+            "DeployModeStatusSync",
+            "Event",
+            "GameStatus",
+            "GlobalLogisticsStatus",
+            "GlobalSpecialMechanism",
+            "GlobalUnitStatus",
+            "MapClickInfoNotify",
+            "PenaltyInfo",
+            "RadarInfoToClient",
+            "RobotDynamicStatus",
+            "RobotInjuryStat",
+            "RobotModuleStatus",
+            "RobotPathPlanInfo",
+            "RobotPerformanceSelectionSync",
+            "RobotPosition",
+            "RobotRespawnStatus",
+            "RobotStaticStatus",
+            "RuneStatusSync",
+            "SentryCtrlResult",
+            "SentryStatusSync",
+            "TechCoreMotionStateSync"
+          ],
+          "store": {
+            "currentRound": 2,
+            "totalRounds": 3,
+            "redScore": 10,
+            "blueScore": 20,
+            "currentStage": 4,
+            "stageCountdownSec": 300,
+            "stageElapsedSec": 120,
+            "isPaused": false
+          }
+        },
+        "focus": {
+          "status": "NOT_REVERIFIED",
+          "reason": "Run with -Focus and perform the requested OS transitions"
+        }
+      },
+      "status": "TRANSPORT_PASS_FOCUS_NOT_REVERIFIED",
+      "finishedAt": "2026-09-09T15:12:32.279Z"
+    }
+  },
+  {
+    "run": "20260909-231302-645",
+    "result": {
+      "startedAt": "2026-09-09T15:13:03.067Z",
+      "head": "baf6d372b6b70a2ed46deba70662bd6a1446ba4a",
+      "scope": "2026 localhost MQTT; real Tauri, no robot/referee network",
+      "node": "v24.14.0",
+      "dependencyVersions": {
+        "aedes": "1.1.2",
+        "mqtt": "5.15.2"
+      },
+      "checks": {
+        "connect-subscribe": {
+          "status": "PASS",
+          "topics": [
+            "AirSupportStatusSync",
+            "Buff",
+            "CommonCommand",
+            "CustomByteBlock",
+            "DartSelectTargetStatusSync",
+            "DeployModeStatusSync",
+            "Event",
+            "GameStatus",
+            "GlobalLogisticsStatus",
+            "GlobalSpecialMechanism",
+            "GlobalUnitStatus",
+            "MapClickInfoNotify",
+            "PenaltyInfo",
+            "RadarInfoToClient",
+            "RobotDynamicStatus",
+            "RobotInjuryStat",
+            "RobotModuleStatus",
+            "RobotPathPlanInfo",
+            "RobotPerformanceSelectionSync",
+            "RobotPosition",
+            "RobotRespawnStatus",
+            "RobotStaticStatus",
+            "RuneStatusSync",
+            "SentryCtrlResult",
+            "SentryStatusSync",
+            "TechCoreMotionStateSync"
+          ]
+        },
+        "inbound-first": {
+          "status": "PASS",
+          "store": {
+            "currentRound": 2,
+            "totalRounds": 3,
+            "redScore": 10,
+            "blueScore": 20,
+            "currentStage": 4,
+            "stageCountdownSec": 300,
+            "stageElapsedSec": 120,
+            "isPaused": false
+          }
+        },
+        "malformed-and-recovery": {
+          "status": "PASS",
+          "store": {
+            "currentRound": 3,
+            "totalRounds": 3,
+            "redScore": 55,
+            "blueScore": 66,
+            "currentStage": 5,
+            "stageCountdownSec": 42,
+            "stageElapsedSec": 478,
+            "isPaused": true
+          }
+        },
+        "outbound-control": {
+          "status": "PASS",
+          "held": {
+            "topic": "KeyboardMouseControl",
+            "hex": "0800100018002001280030013800",
+            "data": {
+              "mouseX": 0,
+              "mouseY": 0,
+              "mouseZ": 0,
+              "leftButtonDown": true,
+              "rightButtonDown": false,
+              "keyboardValue": 1,
+              "midButtonDown": false
+            }
+          },
+          "neutral": {
+            "topic": "KeyboardMouseControl",
+            "hex": "0800100018002000280030003800",
+            "data": {
+              "mouseX": 0,
+              "mouseY": 0,
+              "mouseZ": 0,
+              "leftButtonDown": false,
+              "rightButtonDown": false,
+              "keyboardValue": 0,
+              "midButtonDown": false
+            }
+          }
+        },
+        "disconnect": {
+          "status": "PASS",
+          "raw": {
+            "connected": false,
+            "status": "reconnecting"
+          },
+          "shim": {
+            "status": "disconnected",
+            "connected": false
+          }
+        },
+        "reconnect-resubscribe-inbound": {
+          "status": "PASS",
+          "topics": [
+            "AirSupportStatusSync",
+            "Buff",
+            "CommonCommand",
+            "CustomByteBlock",
+            "DartSelectTargetStatusSync",
+            "DeployModeStatusSync",
+            "Event",
+            "GameStatus",
+            "GlobalLogisticsStatus",
+            "GlobalSpecialMechanism",
+            "GlobalUnitStatus",
+            "MapClickInfoNotify",
+            "PenaltyInfo",
+            "RadarInfoToClient",
+            "RobotDynamicStatus",
+            "RobotInjuryStat",
+            "RobotModuleStatus",
+            "RobotPathPlanInfo",
+            "RobotPerformanceSelectionSync",
+            "RobotPosition",
+            "RobotRespawnStatus",
+            "RobotStaticStatus",
+            "RuneStatusSync",
+            "SentryCtrlResult",
+            "SentryStatusSync",
+            "TechCoreMotionStateSync"
+          ],
+          "store": {
+            "currentRound": 2,
+            "totalRounds": 3,
+            "redScore": 10,
+            "blueScore": 20,
+            "currentStage": 4,
+            "stageCountdownSec": 300,
+            "stageElapsedSec": 120,
+            "isPaused": false
+          }
+        },
+        "alt-tab": {
+          "status": "RUNNING"
+        }
+      },
+      "status": "FAILED",
+      "error": "Error: Condition not met within 15000 ms\n    at until (file:///D:/Users/Desktop/rm-client-lab/scripts/mqtt-acceptance/cdp.mjs:10:9)\n    at async focusCycle (file:///D:/Users/Desktop/rm-client-lab/scripts/mqtt-acceptance/verify.mjs:118:3)\n    at async file:///D:/Users/Desktop/rm-client-lab/scripts/mqtt-acceptance/verify.mjs:194:35",
+      "finishedAt": "2026-09-09T15:14:41.440Z"
+    }
+  }
+]
