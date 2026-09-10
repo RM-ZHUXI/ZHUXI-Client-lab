@@ -1,0 +1,280 @@
+{
+  "head": "67b44c5cad4ca9c354cce1a2418c48b856ef93e2",
+  "durationSeconds": 180.638,
+  "samples": 38,
+  "uniqueHashes": 38,
+  "continuous": {
+    "status": {
+      "mjpegStreamUrl": "http://127.0.0.1:54225/udp.mjpg",
+      "running": true,
+      "stats": {
+        "decodeQueueDepth": 0,
+        "decodedHeight": 360,
+        "decodedWidth": 640,
+        "decoderBackend": "cpu-libde265",
+        "decoderWaitingKeyframe": false,
+        "droppedFrames": 0,
+        "droppedOldFrames": 24,
+        "errors": 0,
+        "lastFrameTime": 1789023551726,
+        "outputHeight": 360,
+        "outputWidth": 640,
+        "receivedFrames": 3736,
+        "totalBytes": 23921447
+      }
+    },
+    "sent": {
+      "packets": 21737,
+      "bytes": 23921447,
+      "frames": 3760,
+      "fragmentedFrames": 3760,
+      "invalidPackets": 0
+    },
+    "display": {
+      "src": "http://127.0.0.1:54225/udp.mjpg?t=1789023363007",
+      "width": 640,
+      "height": 360,
+      "visible": true,
+      "rect": {
+        "x": -64,
+        "y": -40,
+        "width": 1408,
+        "height": 880
+      },
+      "hash": "13defa246bc2152138067f07c23d5f66d4159a5802770f6ce884271fad96a83e"
+    }
+  },
+  "interruption": {
+    "sameImage": true,
+    "sameFrames": true
+  },
+  "recovered": {
+    "status": {
+      "mjpegStreamUrl": "http://127.0.0.1:54225/udp.mjpg",
+      "running": true,
+      "stats": {
+        "decodeQueueDepth": 0,
+        "decodedHeight": 360,
+        "decodedWidth": 640,
+        "decoderBackend": "cpu-libde265",
+        "decoderWaitingKeyframe": false,
+        "droppedFrames": 0,
+        "droppedOldFrames": 24,
+        "errors": 0,
+        "lastFrameTime": 1789023568792,
+        "outputHeight": 360,
+        "outputWidth": 640,
+        "receivedFrames": 3876,
+        "totalBytes": 24811066
+      }
+    },
+    "sent": {
+      "packets": 22544,
+      "bytes": 24811066,
+      "frames": 3900,
+      "fragmentedFrames": 3900,
+      "invalidPackets": 0
+    },
+    "display": {
+      "src": "http://127.0.0.1:54225/udp.mjpg?t=1789023363007",
+      "width": 640,
+      "height": 360,
+      "visible": true,
+      "rect": {
+        "x": -64,
+        "y": -40,
+        "width": 1408,
+        "height": 880
+      },
+      "hash": "5760e7995f13118b7ab6b993a3a0fb148b7776c2e10b31a08e5b55d680563609"
+    }
+  },
+  "invalid": {
+    "status": {
+      "mjpegStreamUrl": "http://127.0.0.1:54225/udp.mjpg",
+      "running": true,
+      "stats": {
+        "decodeQueueDepth": 0,
+        "decodedHeight": 360,
+        "decodedWidth": 640,
+        "decoderBackend": "cpu-libde265",
+        "decoderWaitingKeyframe": false,
+        "droppedFrames": 3,
+        "droppedOldFrames": 25,
+        "errors": 1,
+        "lastFrameTime": 1789023568792,
+        "outputHeight": 360,
+        "outputWidth": 640,
+        "receivedFrames": 3876,
+        "totalBytes": 24811086
+      }
+    },
+    "sent": {
+      "packets": 22547,
+      "bytes": 24811089,
+      "frames": 3900,
+      "fragmentedFrames": 3900,
+      "invalidPackets": 3
+    },
+    "display": {
+      "src": "http://127.0.0.1:54225/udp.mjpg?t=1789023363007",
+      "width": 640,
+      "height": 360,
+      "visible": true,
+      "rect": {
+        "x": -64,
+        "y": -40,
+        "width": 1408,
+        "height": 880
+      },
+      "hash": "5760e7995f13118b7ab6b993a3a0fb148b7776c2e10b31a08e5b55d680563609"
+    }
+  },
+  "afterInvalid": {
+    "status": {
+      "mjpegStreamUrl": "http://127.0.0.1:54225/udp.mjpg",
+      "running": true,
+      "stats": {
+        "decodeQueueDepth": 0,
+        "decodedHeight": 360,
+        "decodedWidth": 640,
+        "decoderBackend": "cpu-libde265",
+        "decoderWaitingKeyframe": false,
+        "droppedFrames": 3,
+        "droppedOldFrames": 26,
+        "errors": 1,
+        "lastFrameTime": 1789023575324,
+        "outputHeight": 360,
+        "outputWidth": 640,
+        "receivedFrames": 3995,
+        "totalBytes": 25566525
+      }
+    },
+    "sent": {
+      "packets": 23236,
+      "bytes": 25566528,
+      "frames": 4020,
+      "fragmentedFrames": 4020,
+      "invalidPackets": 3
+    },
+    "display": {
+      "src": "http://127.0.0.1:54225/udp.mjpg?t=1789023363007",
+      "width": 640,
+      "height": 360,
+      "visible": true,
+      "rect": {
+        "x": -64,
+        "y": -40,
+        "width": 1408,
+        "height": 880
+      },
+      "hash": "b55b2526db894d7d61093959b6dd5aefccee1bdeb5bb565f6b6da6ad9dce1fcc"
+    }
+  },
+  "explicitStop": {
+    "mjpegStreamUrl": null,
+    "running": false,
+    "stats": {
+      "decodeQueueDepth": 0,
+      "decodedHeight": 360,
+      "decodedWidth": 640,
+      "decoderBackend": "cpu-libde265",
+      "decoderWaitingKeyframe": false,
+      "droppedFrames": 3,
+      "droppedOldFrames": 26,
+      "errors": 1,
+      "lastFrameTime": 1789023575324,
+      "outputHeight": 360,
+      "outputWidth": 640,
+      "receivedFrames": 3995,
+      "totalBytes": 25566525
+    }
+  },
+  "explicitRestart": {
+    "status": {
+      "mjpegStreamUrl": "http://127.0.0.1:54581/udp.mjpg",
+      "running": true,
+      "stats": {
+        "decodeQueueDepth": 0,
+        "decodedHeight": 360,
+        "decodedWidth": 640,
+        "decoderBackend": "cpu-libde265",
+        "decoderWaitingKeyframe": false,
+        "droppedFrames": 0,
+        "droppedOldFrames": 5,
+        "errors": 0,
+        "lastFrameTime": 1789023580443,
+        "outputHeight": 360,
+        "outputWidth": 640,
+        "receivedFrames": 95,
+        "totalBytes": 623788
+      }
+    },
+    "sent": {
+      "packets": 23806,
+      "bytes": 26190316,
+      "frames": 4120,
+      "fragmentedFrames": 4120,
+      "invalidPackets": 3
+    },
+    "display": {
+      "src": "http://127.0.0.1:54581/udp.mjpg?t=1789023575478",
+      "width": 640,
+      "height": 360,
+      "visible": true,
+      "rect": {
+        "x": -64,
+        "y": -40,
+        "width": 1408,
+        "height": 880
+      },
+      "hash": "8bfa33e926a9a46428273e8784f8927af6d8232cbcb2956e5115c82384a0e468"
+    }
+  },
+  "sourceSwitch": {
+    "mjpegStreamUrl": "http://127.0.0.1:54581/udp.mjpg",
+    "running": true,
+    "stats": {
+      "decodeQueueDepth": 0,
+      "decodedHeight": 360,
+      "decodedWidth": 640,
+      "decoderBackend": "cpu-libde265",
+      "decoderWaitingKeyframe": false,
+      "droppedFrames": 0,
+      "droppedOldFrames": 5,
+      "errors": 0,
+      "lastFrameTime": 1789023580443,
+      "outputHeight": 360,
+      "outputWidth": 640,
+      "receivedFrames": 95,
+      "totalBytes": 623788
+    }
+  },
+  "webviewPerformance": {
+    "first": {
+      "time": "2026-09-10T06:56:15.1326414Z",
+      "cpu": 9.8125,
+      "workingMiB": 517.98828125,
+      "privateMiB": 600.38671875
+    },
+    "last": {
+      "time": "2026-09-10T06:59:10.5868017Z",
+      "cpu": 76.625,
+      "workingMiB": 510.296875,
+      "privateMiB": 709.1171875
+    },
+    "samples": 36,
+    "averageOneCorePercent": 38.079781595175945,
+    "minWorkingMiB": 501.88671875,
+    "maxWorkingMiB": 527.70703125,
+    "minPrivateMiB": 600.38671875,
+    "maxPrivateMiB": 735.73828125
+  },
+  "limitations": [
+    "Rust CPU/memory direct sampling only last 25 seconds; initial regex omitted app process",
+    "Windows GUI tracing output absent from cargo redirected logs; error counters and responsiveness verified, no claim of complete Rust log capture",
+    "Source selector handler invoked through real Vue instance; file playback not started",
+    "CDP screenshot/frame capture affects measured WebView memory and scheduling"
+  ],
+  "exceptions": []
+}
