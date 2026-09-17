@@ -32,13 +32,17 @@ Waiting Gates:
 WAIT_PROTOCOL（2027 官方 wire schema / topics / protobuf 未发布）
 WAIT_RULES（2027 官方规则未发布）
 
-Runtime P0（已确认、未修复——修复需明确任务指派）:
-1. src/api-shim.ts:580 invoke('get_robot_config_by_name') 调用了 Rust 端
-   不存在且未注册的 Tauri command，运行时必报 unknown command。
+Runtime P0（已确认）:
+1. ~~src/api-shim.ts invoke('get_robot_config_by_name') 调用了 Rust 端
+   不存在且未注册的 Tauri command~~ —— 已修复（2026-09-17）：经审计确认为
+   继承自上游的死 API（全仓库零调用者，真实消费者均使用 get_robot_config
+   全量拉取 + 前端按名查找），已删除该 shim 条目，并新增
+   src/__tests__/tauri-command-contract.spec.ts 契约回归测试锁定
+   「前端不得 invoke 未注册 command」。
 2. 视频解码路径存在 expect + panic=abort（video_decoder.rs:177/240/284，
-   Cargo.toml panic="abort"）：一次解码失败可导致整客户端闪退。
+   Cargo.toml panic="abort"）：一次解码失败可导致整客户端闪退。（未修复）
 3. gpu.rs 对 FFmpeg 子进程 stdin 的 write_all 无写超时：ffmpeg 卡死可
-   挂死 h265 worker，进而挂死 UDP 接收循环收尾。
+   挂死 h265 worker，进而挂死 UDP 接收循环收尾。（未修复）
 
 Known Functional Gaps（已知缺口，非丢失前正在做的任务）:
 - Telemetry 页纯 Mock（initSampleRobots 随机游走，零 MQTT 连接）

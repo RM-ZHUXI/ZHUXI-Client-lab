@@ -577,7 +577,6 @@ const api: any = {
   getAppInfo: async () => ({ version: "2.0.0" }),
   getRobotTypes: async () => await invoke('get_robot_types'),
   getRobotConfig: async () => await invoke('get_robot_config'),
-  getRobotConfigByName: async (name: string) => await invoke('get_robot_config_by_name', { name }),
   readYamlConfig: async (filename: string) => await invoke('read_yaml_config', { filename }),
   
   hud: {
