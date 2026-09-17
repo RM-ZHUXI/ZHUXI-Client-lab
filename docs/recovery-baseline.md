@@ -1,0 +1,76 @@
+# Recovery Baseline
+
+建立日期：2026-09-17（Recovery Finalization checkpoint）
+性质：当前项目基线状态的权威快照。新 Agent 开始任何工作前，先读 `AGENTS.md` → `PROJECT_RECOVERY.md` → 本文件。
+
+```text
+Status:
+2027 Pre-Protocol Stable Baseline
+（2026 客户端基线已验证 + 5 个 2027 迁移边界就位：SeasonProtocolProfile /
+ RobotIdentity·Roster / ControlIntent / ControlSafetyPolicy / FieldProfile，
+ 全部 runtime 使用中，由 64 个 characterization 测试锁定行为）
+
+Branch:
+season-2027（跟踪 origin/season-2027）
+
+HEAD:
+8ce8a37a24204e946e37a8566406cb6d59647f13
+（test(video): add reproducible udp video acceptance harness，2026-09-10）
+
+Last Confirmed Milestone:
+M9（UDP 视频传输验收，PASS，evidence：docs/milestone9-video-transport-result.md
+ + scripts/video-acceptance/）
+
+Partial:
+M7 hidden / visibilityState NOT_REVERIFIED
+—— M7 焦点安全中，blur/Alt+Tab、stale input 不恢复、fresh input 均已真实验收
+（docs/mqtt-acceptance-20260909-result.json）；但最小化窗口时
+visibilitychange 不触发，hidden 分支始终未复验，为 M8.5 验收整体 exit 1 的
+唯一原因。M7 整体状态：TESTED / PARTIAL VERIFIED。
+
+Waiting Gates:
+WAIT_PROTOCOL（2027 官方 wire schema / topics / protobuf 未发布）
+WAIT_RULES（2027 官方规则未发布）
+
+Runtime P0（已确认、未修复——修复需明确任务指派）:
+1. src/api-shim.ts:580 invoke('get_robot_config_by_name') 调用了 Rust 端
+   不存在且未注册的 Tauri command，运行时必报 unknown command。
+2. 视频解码路径存在 expect + panic=abort（video_decoder.rs:177/240/284，
+   Cargo.toml panic="abort"）：一次解码失败可导致整客户端闪退。
+3. gpu.rs 对 FFmpeg 子进程 stdin 的 write_all 无写超时：ffmpeg 卡死可
+   挂死 h265 worker，进而挂死 UDP 接收循环收尾。
+
+Known Functional Gaps（已知缺口，非丢失前正在做的任务）:
+- Telemetry 页纯 Mock（initSampleRobots 随机游走，零 MQTT 连接）
+- 复活指令（MessageWindow.vue 三按钮 TODO）
+- 远程买弹（Dashboard.vue:2595 TODO）
+- 兵种特殊指令（Dashboard.vue:2763-2798，7 个 handler 全 TODO）
+- HUD 编辑部分功能（属性编辑/组件编辑模式/全局图形创建 TODO）
+- mapConfig 五函数空 stub（api-shim.ts:618-624，USIng.xml 无消费者）
+- mqttConfig 不持久化（重启回默认 mqtt://192.168.12.1:3333）
+
+Do Not Implement Yet（官方资料发布前禁止）:
+2027 wire schema / topics / robot IDs / Heavy / aerial robot / TeamLink
+（依据：docs/2027-change-boundary.md、docs/adr/ADR-002~004、2027-backlog.md）
+```
+
+## 里程碑验证总表
+
+| 里程碑 | 状态 |
+| --- | --- |
+| M0 基线接管/运行时 | VERIFIED |
+| M1 代码考古 | DOCUMENTED_ONLY |
+| M2 2027 迁移设计 | DOCUMENTED_ONLY |
+| M3 协议档案 | VERIFIED |
+| M4 机器人名单 | VERIFIED |
+| M5 ControlIntent | VERIFIED |
+| M6 ControlSafetyPolicy | VERIFIED |
+| M7 失焦安全 | **TESTED / PARTIAL VERIFIED**（hidden 分支 NOT_REVERIFIED） |
+| M8 场地档案 | VERIFIED |
+| M8.5 MQTT 回环验收 | VERIFIED（localhost 范围；hidden 项 NOT_REVERIFIED 归属 M7） |
+| M9 UDP 视频验收 | VERIFIED（本机 2026 链路） |
+| M9+ / 2027 专属功能 | NOT_PRESENT（被 WAIT_PROTOCOL 有意挡住，非烂尾） |
+
+## 恢复后的开发轨迹（高可信）
+
+M8.5 MQTT 验收（2026-09-09，67b44c5）→ M9 UDP 视频验收（2026-09-10，8ce8a37）→ 等待 checkpoint（本 commit 完成）→ 下一步：Runtime P0-1 修复 `get_robot_config_by_name` 前后端契约不一致（需明确任务指派后进行）。
