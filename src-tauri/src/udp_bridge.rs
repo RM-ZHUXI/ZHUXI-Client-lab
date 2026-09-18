@@ -476,7 +476,7 @@ async fn udp_receive_loop(
         let stats_w = Arc::clone(&stats);
         let mjpeg_w = mjpeg_broadcaster.clone();
         let frame_interval = Duration::from_millis((1000 / MJPEG_FALLBACK_MAX_FPS.max(1)) as u64);
-        let handle = std::thread::Builder::new()
+        let worker = std::thread::Builder::new()
             .name("udp-h265-decoder".into())
             .spawn(move || {
                 let mut dec: Option<SmartDecoder> = None;
@@ -505,7 +505,26 @@ async fn udp_receive_loop(
                     if pending.reset_decoder {
                         dec = None;
                     }
-                    let d = dec.get_or_insert_with(SmartDecoder::new);
+                    // (Re)initialize the decoder on demand. Init failure is a
+                    // stream-level error: drop this frame, count it, and let the
+                    // next frame retry — never abort the worker or the app.
+                    let d = match dec.as_mut() {
+                        Some(d) => d,
+                        None => match SmartDecoder::new() {
+                            Ok(d) => {
+                                stats_w.set_decoder_backend(d.backend_name());
+                                dec.insert(d)
+                            }
+                            Err(e) => {
+                                error!(
+                                    error = %e,
+                                    "decoder init failed; dropping frame (will retry next frame)"
+                                );
+                                stats_w.errors.fetch_add(1, Ordering::Relaxed);
+                                continue;
+                            }
+                        },
+                    };
                     let decode_result = d.decode_to_yuv(&pending.data);
                     stats_w.set_decoder_backend(d.backend_name());
                     match decode_result {
@@ -522,25 +541,27 @@ async fn udp_receive_loop(
                                 .map(|d| d.as_millis() as u64)
                                 .unwrap_or(0);
                             stats_w.last_frame_time.store(ts, Ordering::Relaxed);
+                            // JPEG encode failure is frame-level: drop the frame,
+                            // count the error, keep the worker alive.
+                            let jpeg = match frame.to_jpeg(jpeg_quality) {
+                                Ok(j) => j,
+                                Err(e) => {
+                                    warn!(error = %e, "JPEG encode failed; dropping frame");
+                                    stats_w.errors.fetch_add(1, Ordering::Relaxed);
+                                    continue;
+                                }
+                            };
+                            stats_w.set_frame_dimensions(
+                                frame.width,
+                                frame.height,
+                                jpeg.width,
+                                jpeg.height,
+                            );
                             if let Some(mjpeg) = &mjpeg_w {
-                                let jpeg = frame.to_jpeg(jpeg_quality);
-                                stats_w.set_frame_dimensions(
-                                    frame.width,
-                                    frame.height,
-                                    jpeg.width,
-                                    jpeg.height,
-                                );
                                 mjpeg.publish(jpeg.data, jpeg.width, jpeg.height);
                             } else {
                                 // Non-MJPEG fallback should be rare, but keep a compact
                                 // JPEG IPC path instead of ever sending raw YUV again.
-                                let jpeg = frame.to_jpeg(jpeg_quality);
-                                stats_w.set_frame_dimensions(
-                                    frame.width,
-                                    frame.height,
-                                    jpeg.width,
-                                    jpeg.height,
-                                );
                                 send_channel_frame(
                                     &ch_w,
                                     &stats_w,
@@ -579,12 +600,21 @@ async fn udp_receive_loop(
                     }
                 }
             })
-            .expect("spawn h265 worker");
-        Some(H265Worker {
-            alive: h265_alive.clone(),
-            slot: h265_slot.clone(),
-            handle: Some(handle),
-        })
+            .map(|handle| {
+                Some(H265Worker {
+                    alive: h265_alive.clone(),
+                    slot: h265_slot.clone(),
+                    handle: Some(handle),
+                })
+            })
+            .unwrap_or_else(|e| {
+                // Thread-resource exhaustion must not abort the app: run without
+                // the H.265 worker (H.265 frames will be dropped at queue
+                // capacity, JPEG passthrough keeps working) and report the error.
+                error!(error = %e, "failed to spawn h265 decoder worker; H.265 decode disabled for this stream");
+                None
+            });
+        worker
     } else {
         None
     };

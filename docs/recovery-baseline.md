@@ -39,8 +39,15 @@ Runtime P0（已确认）:
    全量拉取 + 前端按名查找），已删除该 shim 条目，并新增
    src/__tests__/tauri-command-contract.spec.ts 契约回归测试锁定
    「前端不得 invoke 未注册 command」。
-2. 视频解码路径存在 expect + panic=abort（video_decoder.rs:177/240/284，
-   Cargo.toml panic="abort"）：一次解码失败可导致整客户端闪退。（未修复）
+2. ~~视频解码路径存在 expect + panic=abort（video_decoder.rs:177/240/284，
+   Cargo.toml panic="abort"）：一次解码失败可导致整客户端闪退~~ ——
+   已修复（2026-09-18）：YuvFrame::to_jpeg / SmartDecoder::new /
+   switch_to_cpu 全部 Result 化，错误语义区分 decoder init failure /
+   decode failure / JPEG encode failure；udp_bridge.rs 调用层收到错误后
+   计数 + 丢帧 + continue（单帧失败不退出 worker），h265 worker 线程
+   spawn 失败降级为「关闭 H.265 解码、保留 JPEG 直通」而非 abort。
+   新增 5 个 Rust 单元测试锁定错误路径不 panic（本机因系统级缺陷
+   无法运行测试 exe，见下方验证记录）。
 3. gpu.rs 对 FFmpeg 子进程 stdin 的 write_all 无写超时：ffmpeg 卡死可
    挂死 h265 worker，进而挂死 UDP 接收循环收尾。（未修复）
 
@@ -77,4 +84,17 @@ Do Not Implement Yet（官方资料发布前禁止）:
 
 ## 恢复后的开发轨迹（高可信）
 
-M8.5 MQTT 验收（2026-09-09，67b44c5）→ M9 UDP 视频验收（2026-09-10，8ce8a37）→ 等待 checkpoint（本 commit 完成）→ 下一步：Runtime P0-1 修复 `get_robot_config_by_name` 前后端契约不一致（需明确任务指派后进行）。
+M8.5 MQTT 验收（2026-09-09，67b44c5）→ M9 UDP 视频验收（2026-09-10，8ce8a37）→ 等待 checkpoint（本 commit 完成）→ Runtime P0-1 修复 `get_robot_config_by_name` 前后端契约不一致（2026-09-17，d2c85a3）→ Runtime P0-2 视频解码链 panic=abort 修复（2026-09-18，本 commit）→ 下一步：Runtime P0-3 FFmpeg stdin write_all 超时（需明确任务指派后进行）。
+
+## P0-2 验证记录（2026-09-18）
+
+- Vitest：66/66 PASS
+- vue-tsc --noEmit：PASS
+- npm run build：PASS
+- cargo check --locked --offline：PASS
+- cargo test：**无法在本机执行**（编译通过，测试 exe 启动即 0xC0000139）。取证：本机
+  kernel32.dll 不导出 WakeByAddressSingle/WaitOnAddress（GetProcAddress=0，
+  kernelbase.dll 正常导出，Sleep 等常规导出正常——疑似修改版 Windows 镜像），
+  而 shark-client 链接产物（测试 exe 与主程序 exe 均含 KERNEL32!WakeByAddressSingle
+  导入）因此无法加载。最小 hello-world GNU 工具链二进制可正常运行，证明工具链本身
+  无问题；该缺陷先于 P0-2 存在，与本次修改无关。

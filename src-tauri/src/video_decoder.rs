@@ -57,8 +57,11 @@ impl YuvFrame {
     /// Hot path: uses fixed-point integer arithmetic (no per-pixel floats) and
     /// shares one (u, v) pair across 2×2 luma blocks, which is ~4–6× faster than
     /// the naive float implementation in debug builds.
+    ///
+    /// Returns `Err` on malformed frames (data length mismatch or JPEG encoder
+    /// failure) instead of panicking — a bad frame is dropped, the app survives.
     #[allow(dead_code)]
-    pub fn to_jpeg(&self, quality: u8) -> EncodedJpegFrame {
+    pub fn to_jpeg(&self, quality: u8) -> Result<EncodedJpegFrame, String> {
         use image::{codecs::jpeg::JpegEncoder, ColorType};
         use std::sync::OnceLock;
 
@@ -66,6 +69,16 @@ impl YuvFrame {
 
         let w = self.width as usize;
         let h = self.height as usize;
+        let expected = Self::expected_size(self.width, self.height);
+        if self.data.len() < expected {
+            return Err(format!(
+                "yuv frame data too short: {} bytes < expected {} for {}x{}",
+                self.data.len(),
+                expected,
+                self.width,
+                self.height
+            ));
+        }
         let uv_w = w / 2;
         let uv_size = uv_w * (h / 2);
         let y_plane = &self.data[..w * h];
@@ -174,12 +187,12 @@ impl YuvFrame {
         let mut out = Vec::with_capacity(out_w * out_h / 8);
         JpegEncoder::new_with_quality(&mut out, quality)
             .encode(&rgb, out_w as u32, out_h as u32, ColorType::Rgb8.into())
-            .expect("JPEG encode failed");
-        EncodedJpegFrame {
+            .map_err(|e| format!("JPEG encode failed: {}", e))?;
+        Ok(EncodedJpegFrame {
             width: out_w as u32,
             height: out_h as u32,
             data: out,
-        }
+        })
     }
 }
 
@@ -207,16 +220,20 @@ unsafe impl Send for SmartDecoder {}
 
 impl SmartDecoder {
     /// Create a new SmartDecoder. Picks the first backend that initializes.
-    pub fn new() -> Self {
+    ///
+    /// Returns `Err` only when every backend fails to initialize (e.g. libde265
+    /// cannot allocate its decoder context) — the caller should treat this as
+    /// a stream-level error, not abort the process.
+    pub fn new() -> Result<Self, String> {
         #[cfg(feature = "internal-ffmpeg")]
         {
             // Prefer the in-process decoder whenever the internal FFmpeg feature is built.
             match crate::video_decoder_internal::InternalDecoder::try_new() {
                 Ok(d) => {
                     info!(hwaccel = %d.active_hwaccel(), "using internal libavcodec decoder");
-                    return Self {
+                    return Ok(Self {
                         backend: DecoderBackend::Internal(d),
-                    };
+                    });
                 }
                 Err(e) => {
                     warn!(error = %e, "internal decoder init failed");
@@ -227,9 +244,9 @@ impl SmartDecoder {
         match GpuDecoder::try_new() {
             Ok(gpu) => {
                 info!(hwaccel = %gpu.active_hwaccel(), "using GPU hardware decode");
-                Self {
+                Ok(Self {
                     backend: DecoderBackend::Gpu(gpu),
-                }
+                })
             }
             Err(e) => {
                 info!(
@@ -237,15 +254,20 @@ impl SmartDecoder {
                     candidates = %describe_ffmpeg_candidates(),
                     "GPU unavailable, using CPU (libde265)"
                 );
-                let cpu = NativeDecoder::new().expect("Failed to create libde265 decoder");
-                Self {
+                let cpu = NativeDecoder::new()
+                    .map_err(|e| format!("decoder init failure: all backends unavailable, CPU (libde265) init failed: {}", e))?;
+                Ok(Self {
                     backend: DecoderBackend::Cpu(cpu),
-                }
+                })
             }
         }
     }
 
     /// Decode H.265 data to raw YUV420P. Auto-switches backend on failure.
+    ///
+    /// A backend failure first tries the CPU fallback; if the fallback itself
+    /// cannot be initialized, the error is returned as a frame-level failure —
+    /// the caller drops the frame and may retry on the next one.
     pub fn decode_to_yuv(&mut self, h265_data: &[u8]) -> Result<Option<YuvFrame>, String> {
         match &mut self.backend {
             #[cfg(feature = "internal-ffmpeg")]
@@ -253,7 +275,7 @@ impl SmartDecoder {
                 Ok(r) => Ok(r),
                 Err(e) => {
                     warn!(error = %e, "internal decode error, switching to CPU");
-                    self.switch_to_cpu();
+                    self.switch_to_cpu()?;
                     self.decode_to_yuv(h265_data)
                 }
             },
@@ -261,7 +283,7 @@ impl SmartDecoder {
                 // Check if FFmpeg process died
                 if !gpu.is_alive() {
                     warn!("FFmpeg process died, switching to CPU");
-                    self.switch_to_cpu();
+                    self.switch_to_cpu()?;
                     return self.decode_to_yuv(h265_data);
                 }
 
@@ -269,7 +291,7 @@ impl SmartDecoder {
                     Ok(result) => Ok(result),
                     Err(e) => {
                         warn!(error = %e, "GPU decode error, switching to CPU");
-                        self.switch_to_cpu();
+                        self.switch_to_cpu()?;
                         self.decode_to_yuv(h265_data)
                     }
                 }
@@ -279,10 +301,19 @@ impl SmartDecoder {
     }
 
     /// Switch from GPU to CPU backend.
-    fn switch_to_cpu(&mut self) {
+    ///
+    /// Returns `Err` when the CPU (libde265) decoder cannot be initialized —
+    /// no backend is left, so the caller must surface a stream-level error.
+    fn switch_to_cpu(&mut self) -> Result<(), String> {
         info!("falling back to CPU (libde265)");
-        let cpu = NativeDecoder::new().expect("Failed to create libde265 decoder");
+        let cpu = NativeDecoder::new().map_err(|e| {
+            format!(
+                "decoder init failure: CPU (libde265) fallback init failed after backend error: {}",
+                e
+            )
+        })?;
         self.backend = DecoderBackend::Cpu(cpu);
+        Ok(())
     }
 
     /// Get the current backend name.
@@ -330,4 +361,86 @@ pub fn get_decode_capabilities() -> serde_json::Value {
         },
         "strategy": strategy
     })
+}
+
+// ==================== Tests ====================
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Build a valid gray YUV420P frame of the given size.
+    fn make_yuv_frame(width: u32, height: u32) -> YuvFrame {
+        let size = YuvFrame::expected_size(width, height);
+        YuvFrame {
+            width,
+            height,
+            data: vec![128u8; size],
+        }
+    }
+
+    /// JPEG encode failure must surface as `Err`, never panic — the release
+    /// profile uses `panic = "abort"`, so a panic here would kill the client.
+    #[test]
+    fn to_jpeg_truncated_data_returns_err_not_panic() {
+        let frame = YuvFrame {
+            width: 64,
+            height: 64,
+            data: vec![0u8; 16], // far shorter than expected_size(64, 64)
+        };
+        let result = frame.to_jpeg(75);
+        match result {
+            Err(msg) => assert!(
+                msg.contains("too short"),
+                "error should carry the length-mismatch semantics: {}",
+                msg
+            ),
+            Ok(_) => panic!("truncated frame must not encode"),
+        }
+    }
+
+    /// Zero-dimension frames are rejected by the JPEG encoder as an error
+    /// instead of an encoding panic.
+    #[test]
+    fn to_jpeg_zero_dimensions_returns_err_not_panic() {
+        let frame = YuvFrame {
+            width: 0,
+            height: 0,
+            data: Vec::new(),
+        };
+        assert!(frame.to_jpeg(75).is_err());
+    }
+
+    /// A well-formed frame encodes to a valid JPEG (SOI magic) at full size.
+    #[test]
+    fn to_jpeg_valid_frame_encodes() {
+        let frame = make_yuv_frame(64, 64);
+        let jpeg = frame.to_jpeg(75).expect("valid frame must encode");
+        assert_eq!(jpeg.width, 64);
+        assert_eq!(jpeg.height, 64);
+        assert!(jpeg.data.len() > 2);
+        assert_eq!(&jpeg.data[..2], &[0xFF, 0xD8], "JPEG SOI marker");
+    }
+
+    /// Decoder initialization returns `Result` — success on this machine means
+    /// at least the CPU (libde265) backend came up; failure (e.g. out of
+    /// memory) is an `Err` the caller can handle, not a process abort.
+    #[test]
+    fn smart_decoder_new_returns_result() {
+        let result = SmartDecoder::new();
+        assert!(result.is_ok(), "test env should provide the CPU backend");
+    }
+
+    /// Feeding garbage into the decoder yields a frame-level `Err`/`Ok(None)`
+    /// (decoder resyncs), never a panic — the worker keeps running.
+    #[test]
+    fn smart_decoder_decode_garbage_is_not_fatal() {
+        let mut dec = SmartDecoder::new().expect("CPU backend available in test env");
+        let garbage = [0xFFu8, 0xFF, 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x01, 0x26, 0x01];
+        // Any outcome is acceptable; the assertion is that we get here at all.
+        let _ = dec.decode_to_yuv(&garbage);
+        // A second call must still work — single-frame failure must not kill
+        // the decoder.
+        let _ = dec.decode_to_yuv(&garbage);
+    }
 }
