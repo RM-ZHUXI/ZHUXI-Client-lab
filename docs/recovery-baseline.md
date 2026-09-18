@@ -48,8 +48,19 @@ Runtime P0（已确认）:
    spawn 失败降级为「关闭 H.265 解码、保留 JPEG 直通」而非 abort。
    新增 5 个 Rust 单元测试锁定错误路径不 panic（本机因系统级缺陷
    无法运行测试 exe，见下方验证记录）。
-3. gpu.rs 对 FFmpeg 子进程 stdin 的 write_all 无写超时：ffmpeg 卡死可
-   挂死 h265 worker，进而挂死 UDP 接收循环收尾。（未修复）
+3. ~~gpu.rs 对 FFmpeg 子进程 stdin 的 write_all 无写超时：ffmpeg 卡死可
+   挂死 h265 worker，进而挂死 UDP 接收循环收尾~~ —— 已修复
+   （2026-09-18）：gpu.rs 新增 BoundedStdinWriter——专属 writer 线程持有
+   管道 + capacity-1 有界交接（try_send deadline 轮询，1s 超时；注：
+   当前工具链 rustc 1.97 中 SyncSender::send_timeout 已不稳定）。
+   超时/写失败 → kill 子进程（OS 保证解除 writer 线程阻塞的 write_all，
+   无线程泄漏）→ 返回错误 → SmartDecoder 按既有策略 fallback 到 CPU。
+   GpuDecoder::drop 先 kill 再 join writer/reader，stop/drop 路径均有界。
+   新增 4 个 Rust 测试（含真实不读 stdin 子进程的 kill-unblock 全链路
+   回归），项目内编译通过；因已知系统缺陷无法在项目测试 exe 中运行，
+   已以独立 rustc --test 程序实机验证 4/4 PASS（29.3s）。
+
+**Runtime P0: all resolved**（P0-1 / P0-2 / P0-3 均已修复并 commit）。
 
 Known Functional Gaps（已知缺口，非丢失前正在做的任务）:
 - Telemetry 页纯 Mock（initSampleRobots 随机游走，零 MQTT 连接）
@@ -84,7 +95,20 @@ Do Not Implement Yet（官方资料发布前禁止）:
 
 ## 恢复后的开发轨迹（高可信）
 
-M8.5 MQTT 验收（2026-09-09，67b44c5）→ M9 UDP 视频验收（2026-09-10，8ce8a37）→ 等待 checkpoint（本 commit 完成）→ Runtime P0-1 修复 `get_robot_config_by_name` 前后端契约不一致（2026-09-17，d2c85a3）→ Runtime P0-2 视频解码链 panic=abort 修复（2026-09-18，本 commit）→ 下一步：Runtime P0-3 FFmpeg stdin write_all 超时（需明确任务指派后进行）。
+M8.5 MQTT 验收（2026-09-09，67b44c5）→ M9 UDP 视频验收（2026-09-10，8ce8a37）→ 等待 checkpoint（本 commit 完成）→ Runtime P0-1 修复 `get_robot_config_by_name` 前后端契约不一致（2026-09-17，d2c85a3）→ Runtime P0-2 视频解码链 panic=abort 修复（2026-09-18，ae15258）→ Runtime P0-3 FFmpeg stdin 有界写入修复（2026-09-18，本 commit）→ Runtime P0 全部完成；下一步：M7 hidden 分支复验 / Known Functional Gaps（均需明确任务指派后进行）。
+
+## P0-3 验证记录（2026-09-18）
+
+- Vitest：66/66 PASS
+- vue-tsc --noEmit：PASS
+- npm run build：PASS
+- cargo check --locked --offline：PASS
+- cargo test：**无法在本机执行**（同 P0-2 已取证的系统级缺陷：本机 kernel32
+  不导出 WakeByAddressSingle，项目链接产物无法加载；与本次修改无关）。
+  测试编译通过（Finished test profile）。
+- 替代验证：将 BoundedStdinWriter 及 4 个测试原样提取为独立 rustc --test
+  程序（纯 std 链接，不受项目链接集影响），实机运行 4/4 PASS（29.3s，
+  含真实不读 stdin 子进程的 write 超时 + kill 解除阻塞 + join 正常返回）。
 
 ## P0-2 验证记录（2026-09-18）
 

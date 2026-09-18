@@ -9,9 +9,10 @@ use std::collections::VecDeque;
 use std::io::{BufWriter, Read, Write};
 use std::path::PathBuf;
 use std::process::{Child, ChildStdout, Command, Stdio};
-use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::OnceLock;
+use std::sync::mpsc::{self, Receiver, Sender, SyncSender, sync_channel};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
 
 use tracing::{debug, error, info};
 
@@ -205,6 +206,136 @@ pub(super) fn find_ffmpeg() -> Option<String> {
     FFMPEG_PATH_CACHE.get_or_init(find_ffmpeg_uncached).clone()
 }
 
+// ==================== Bounded FFmpeg stdin writer ====================
+//
+// `ChildStdin::write_all` is synchronous: if FFmpeg stops consuming input
+// (stuck, pipe buffer full), the calling worker thread blocks forever, which
+// drags down `H265Worker::stop()`'s join and the whole UDP video lifecycle
+// (Runtime P0-3).
+//
+// Fix: a dedicated writer thread owns the pipe; callers hand data over
+// through a capacity-1 channel with a deadline (a `try_send` poll loop —
+// `send_timeout` is unstable on the current toolchain). On timeout
+// the caller kills the child — OS semantics guarantee that closing the
+// child's pipe ends breaks the writer's blocked `write_all`, so the thread
+// always terminates. No path ever joins a writer that can still be blocked.
+
+/// Deadline for handing one H.265 access unit to the writer thread. A
+/// healthy FFmpeg consumes stdin within milliseconds; one second already
+/// costs ~30 frames, so anything slower is treated as a stuck child.
+const FFMPEG_STDIN_WRITE_TIMEOUT: Duration = Duration::from_millis(1000);
+
+/// Poll granularity of the bounded handoff while the writer thread is busy
+/// with the previous chunk. Only hit when the writer lags; the healthy path
+/// never sleeps.
+const HANDOFF_POLL_INTERVAL: Duration = Duration::from_millis(2);
+
+/// Writer-thread body: drain the handoff channel into `sink` until the
+/// sender disconnects or a write fails.
+fn stdin_writer_loop<W: Write + Send + 'static>(
+    mut sink: W,
+    rx: Receiver<Vec<u8>>,
+    error_slot: Arc<Mutex<Option<String>>>,
+) {
+    while let Ok(data) = rx.recv() {
+        if let Err(e) = sink.write_all(&data).and_then(|()| sink.flush()) {
+            let mut slot = error_slot.lock().unwrap_or_else(|p| p.into_inner());
+            *slot = Some(format!("stdin write failed: {}", e));
+            break;
+        }
+    }
+}
+
+/// Bounded handoff to the FFmpeg stdin writer thread.
+struct BoundedStdinWriter {
+    tx: Option<SyncSender<Vec<u8>>>,
+    thread: Option<JoinHandle<()>>,
+    error_slot: Arc<Mutex<Option<String>>>,
+    /// Latched after a timeout/disconnect: all later writes fail fast
+    /// without touching the channel.
+    failed: bool,
+    timeout: Duration,
+}
+
+impl BoundedStdinWriter {
+    const HANDOFF_CAPACITY: usize = 1;
+
+    fn with_timeout<W: Write + Send + 'static>(
+        sink: W,
+        timeout: Duration,
+    ) -> Result<Self, String> {
+        let (tx, rx) = sync_channel(Self::HANDOFF_CAPACITY);
+        let error_slot = Arc::new(Mutex::new(None));
+        let error_slot_writer = Arc::clone(&error_slot);
+        let thread = std::thread::Builder::new()
+            .name("ffmpeg-stdin-writer".into())
+            .spawn(move || stdin_writer_loop(sink, rx, error_slot_writer))
+            .map_err(|e| format!("failed to spawn ffmpeg stdin writer thread: {}", e))?;
+        Ok(Self {
+            tx: Some(tx),
+            thread: Some(thread),
+            error_slot,
+            failed: false,
+            timeout,
+        })
+    }
+
+    /// Hand one buffer to the writer thread. Never blocks longer than the
+    /// configured timeout.
+    ///
+    /// Implemented as a `try_send` deadline loop: a healthy writer accepts
+    /// the chunk immediately (no sleep); a stuck writer makes the caller
+    /// poll at [`HANDOFF_POLL_INTERVAL`] until the deadline trips.
+    fn write(&mut self, data: &[u8]) -> Result<(), String> {
+        if self.failed {
+            return Err("stdin writer previously failed; decoder must be recreated".into());
+        }
+        let Some(tx) = self.tx.as_ref() else {
+            return Err("stdin writer already shut down".into());
+        };
+        let deadline = Instant::now() + self.timeout;
+        let mut payload = data.to_vec();
+        loop {
+            match tx.try_send(payload) {
+                Ok(()) => return Ok(()),
+                Err(mpsc::TrySendError::Full(back)) => {
+                    payload = back;
+                    if Instant::now() >= deadline {
+                        self.failed = true;
+                        return Err(format!(
+                            "stdin write timeout after {}ms: ffmpeg is not consuming input",
+                            self.timeout.as_millis()
+                        ));
+                    }
+                    std::thread::sleep(HANDOFF_POLL_INTERVAL);
+                }
+                Err(mpsc::TrySendError::Disconnected(_)) => {
+                    self.failed = true;
+                    let detail = self
+                        .error_slot
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .clone();
+                    return Err(match detail {
+                        Some(e) => format!("stdin writer exited: {}", e),
+                        None => "stdin writer exited (ffmpeg exited)".to_string(),
+                    });
+                }
+            }
+        }
+    }
+
+    /// Disconnect the sender and join the writer thread. The caller must
+    /// have killed the child (or otherwise unblocked the sink) beforehand —
+    /// `GpuDecoder::drop` kills first, so this join is always bounded.
+    fn shutdown(&mut self) {
+        self.tx.take(); // writer's recv() returns immediately once disconnected
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
 /// GPU-accelerated H.265 decoder using FFmpeg subprocess.
 ///
 /// Per-platform hwaccel probing order (first working one wins):
@@ -217,7 +348,7 @@ pub(super) fn find_ffmpeg() -> Option<String> {
 /// renderer can upload planes directly — no JPEG re-encode on the CPU.
 pub(super) struct GpuDecoder {
     child: Child,
-    stdin: BufWriter<std::process::ChildStdin>,
+    stdin_writer: BoundedStdinWriter,
     frame_rx: Receiver<YuvFrame>,
     reader_thread: Option<JoinHandle<()>>,
     pending_frames: VecDeque<YuvFrame>,
@@ -391,9 +522,21 @@ impl GpuDecoder {
             .spawn()
             .map_err(|e| format!("Failed to spawn FFmpeg: {}", e))?;
 
-        let stdin = BufWriter::new(child.stdin.take().unwrap());
+        let stdin = child.stdin.take().unwrap();
         let stdout = child.stdout.take().unwrap();
         let (frame_tx, frame_rx) = mpsc::channel();
+        let stdin_writer =
+            match BoundedStdinWriter::with_timeout(BufWriter::new(stdin), FFMPEG_STDIN_WRITE_TIMEOUT)
+            {
+                Ok(w) => w,
+                Err(e) => {
+                    // Thread exhaustion: fail this hwaccel attempt cleanly so
+                    // the caller can fall back — never leak the spawned child.
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(e);
+                }
+            };
         let reader_thread = Some(spawn_ffmpeg_y4m_reader(stdout, frame_tx));
 
         // Short settle delay so immediate spawn failures surface via try_wait.
@@ -410,7 +553,7 @@ impl GpuDecoder {
 
         Ok(Self {
             child,
-            stdin,
+            stdin_writer,
             frame_rx,
             reader_thread,
             pending_frames: VecDeque::with_capacity(8),
@@ -433,13 +576,16 @@ impl GpuDecoder {
     pub(super) fn decode_to_yuv(&mut self, h265_data: &[u8]) -> Result<Option<YuvFrame>, String> {
         self.collect_ready_frames();
 
-        // Write H.265 NAL data to FFmpeg stdin
-        self.stdin
-            .write_all(h265_data)
-            .map_err(|e| format!("FFmpeg stdin write failed: {}", e))?;
-        self.stdin
-            .flush()
-            .map_err(|e| format!("FFmpeg stdin flush failed: {}", e))?;
+        // Feed H.265 NAL data to FFmpeg stdin through the bounded writer — a
+        // stuck FFmpeg can never block this worker longer than the write
+        // timeout (Runtime P0-3).
+        if let Err(e) = self.stdin_writer.write(h265_data) {
+            // Kill the child: closing its pipe ends breaks the writer
+            // thread's blocked write and the reader's blocked read, so both
+            // threads are guaranteed to terminate when this decoder drops.
+            let _ = self.child.kill();
+            return Err(format!("FFmpeg stdin write failed: {}", e));
+        }
 
         self.collect_ready_frames();
         // Drain all but newest.
@@ -473,8 +619,12 @@ impl GpuDecoder {
 
 impl Drop for GpuDecoder {
     fn drop(&mut self) {
+        // Kill the child FIRST: closing its pipe ends unblocks both the
+        // stdin writer thread and the stdout reader thread, so the joins
+        // below can never hang.
         let _ = self.child.kill();
         let _ = self.child.wait();
+        self.stdin_writer.shutdown();
         if let Some(reader_thread) = self.reader_thread.take() {
             let _ = reader_thread.join();
         }
@@ -622,4 +772,197 @@ fn spawn_ffmpeg_y4m_reader(mut stdout: ChildStdout, frame_tx: Sender<YuvFrame>) 
             }
         }
     })
+}
+
+// ==================== Tests ====================
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io;
+    use std::sync::mpsc;
+    use std::time::Instant;
+
+    /// Short deadline so the tests stay fast; production uses
+    /// [`FFMPEG_STDIN_WRITE_TIMEOUT`].
+    const TEST_TIMEOUT: Duration = Duration::from_millis(150);
+
+    /// Sink simulating an FFmpeg that accepted the pipe but never consumes
+    /// it: each write blocks until the gate channel is released.
+    struct GatedSink {
+        gate: mpsc::Receiver<()>,
+    }
+
+    impl Write for GatedSink {
+        fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+            match self.gate.recv() {
+                Ok(()) => Ok(buf.len()),
+                Err(_) => Err(io::Error::new(io::ErrorKind::BrokenPipe, "gate closed")),
+            }
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    /// A stuck sink must surface as a timeout error within the deadline —
+    /// never as an indefinitely blocked caller (Runtime P0-3).
+    #[test]
+    fn write_timeout_returns_err_and_latches() {
+        let (gate_tx, gate_rx) = mpsc::channel::<()>();
+        let mut writer =
+            BoundedStdinWriter::with_timeout(GatedSink { gate: gate_rx }, TEST_TIMEOUT)
+                .expect("spawn writer");
+
+        // #1 buffers; the writer picks it up and blocks inside the sink.
+        writer.write(b"frame1").expect("first handoff accepted");
+        // #2 takes the last channel slot while the writer is stuck on #1.
+        writer.write(b"frame2").expect("second handoff accepted");
+        // #3 cannot be handed off — must time out.
+        let start = Instant::now();
+        let result = writer.write(b"frame3");
+        let elapsed = start.elapsed();
+        let err = result.expect_err("third write must time out");
+        assert!(err.contains("timeout"), "unexpected error: {}", err);
+        assert!(
+            elapsed < Duration::from_secs(5),
+            "write call must be bounded, took {:?}",
+            elapsed
+        );
+
+        // Latched: later writes fail fast without touching the channel.
+        assert!(writer.write(b"frame4").is_err());
+
+        // Release the gate so the writer thread can exit; shutdown then joins.
+        drop(gate_tx);
+        writer.shutdown();
+    }
+
+    /// A writer whose pipe write fails (e.g. FFmpeg exited) must surface as
+    /// an error carrying the write failure, and shutdown must join cleanly.
+    #[test]
+    fn writer_exit_surfaces_write_error() {
+        struct FailingSink;
+
+        impl Write for FailingSink {
+            fn write(&mut self, _buf: &[u8]) -> io::Result<usize> {
+                Err(io::Error::new(io::ErrorKind::BrokenPipe, "broken pipe"))
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+
+        let mut writer = BoundedStdinWriter::with_timeout(FailingSink, TEST_TIMEOUT)
+            .expect("spawn writer");
+        writer.write(b"frame1").expect("first handoff accepted");
+
+        // Poll (bounded) until the writer thread has exited and the channel
+        // reports disconnection.
+        let mut surfaced = None;
+        for _ in 0..100 {
+            match writer.write(b"poll") {
+                Ok(()) => std::thread::sleep(Duration::from_millis(10)),
+                Err(e) => {
+                    surfaced = Some(e);
+                    break;
+                }
+            }
+        }
+        let err = surfaced.expect("writer exit must surface as an error");
+        assert!(err.contains("stdin write failed"), "unexpected error: {}", err);
+
+        writer.shutdown();
+    }
+
+    /// Healthy path: a consuming sink accepts writes and the data lands.
+    #[test]
+    fn healthy_sink_accepts_writes() {
+        struct Sink(Arc<Mutex<Vec<u8>>>);
+
+        impl Write for Sink {
+            fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+                self.0
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .extend_from_slice(buf);
+                Ok(buf.len())
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+
+        let sink_buf = Arc::new(Mutex::new(Vec::new()));
+        let mut writer =
+            BoundedStdinWriter::with_timeout(Sink(Arc::clone(&sink_buf)), TEST_TIMEOUT)
+                .expect("spawn writer");
+        for i in 0..10 {
+            writer
+                .write(format!("chunk{}", i).as_bytes())
+                .expect("healthy write accepted");
+        }
+
+        // Bounded wait for the writer thread to drain all chunks.
+        let expected: Vec<u8> = (0..10)
+            .flat_map(|i| format!("chunk{}", i).into_bytes())
+            .collect();
+        let deadline = Instant::now() + Duration::from_secs(2);
+        loop {
+            let done = *sink_buf.lock().unwrap_or_else(|p| p.into_inner()) == expected;
+            if done || Instant::now() > deadline {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(
+            *sink_buf.lock().unwrap_or_else(|p| p.into_inner()),
+            expected,
+            "writer thread must deliver all chunks in order"
+        );
+
+        writer.shutdown();
+    }
+
+    /// Full lifecycle against a REAL child that never reads stdin (the exact
+    /// P0-3 hazard): writes eventually time out, and killing the child
+    /// unblocks the stuck writer so shutdown's join terminates.
+    #[test]
+    fn kill_unblocks_stuck_stdin_writer() {
+        if !cfg!(windows) {
+            return; // uses a Windows-only child command
+        }
+
+        // `ping` never reads stdin, so the pipe buffer fills and the writer
+        // thread blocks in write_all — exactly the stuck-FFmpeg scenario.
+        let mut child = no_window(&mut Command::new("cmd"))
+            .args(["/c", "ping -n 30 127.0.0.1 > nul"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("spawn cmd");
+        let stdin = child.stdin.take().expect("piped stdin");
+        let mut writer =
+            BoundedStdinWriter::with_timeout(BufWriter::new(stdin), TEST_TIMEOUT)
+                .expect("spawn writer");
+
+        // Keep writing until the deadline trips (child never consumes).
+        let payload = vec![0u8; 256 * 1024];
+        let mut timed_out = false;
+        for _ in 0..8 {
+            if let Err(e) = writer.write(&payload) {
+                assert!(e.contains("timeout"), "unexpected error: {}", e);
+                timed_out = true;
+                break;
+            }
+        }
+        assert!(timed_out, "writes to a non-reading child must time out");
+
+        // The P0-3 guarantee: kill breaks the blocked write, so this join
+        // returns instead of hanging the worker / stop path forever.
+        let _ = child.kill();
+        let _ = child.wait();
+        writer.shutdown();
+    }
 }
