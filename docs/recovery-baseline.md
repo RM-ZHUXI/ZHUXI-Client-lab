@@ -14,7 +14,8 @@ Branch:
 season-2027（跟踪 origin/season-2027）
 
 HEAD:
-本 commit（M7 复验收口：stale 鼠标按钮复活修复 + 文档，2026-09-19）
+本 commit（M7 acceptance harness 对齐，2026-09-19）
+Runtime 基线：3b551f9（stale 鼠标按钮复活修复，M7 runtime VERIFIED）
 前一基线：3815c85（docs: close runtime p0 stabilization phase，2026-09-18）
 
 Last Confirmed Milestone:
@@ -113,7 +114,7 @@ Do Not Implement Yet（官方资料发布前禁止）:
 
 ## 恢复后的开发轨迹（高可信）
 
-M8.5 MQTT 验收（2026-09-09，67b44c5）→ M9 UDP 视频验收（2026-09-10，8ce8a37）→ 等待 checkpoint（本 commit 完成）→ Runtime P0-1 修复 `get_robot_config_by_name` 前后端契约不一致（2026-09-17，d2c85a3）→ Runtime P0-2 视频解码链 panic=abort 修复（2026-09-18，ae15258）→ Runtime P0-3 FFmpeg stdin 有界写入修复（2026-09-18，本 commit）→ Runtime P0 全部完成 → M7 hidden 分支复验 + stale 鼠标按钮复活修复 + 文档收口（2026-09-19，本 commit）；下一步：Known Functional Gaps（均需明确任务指派后进行；可选：修正 mqtt-acceptance harness 的 hidden 前提以匹配平台语义）。
+M8.5 MQTT 验收（2026-09-09，67b44c5）→ M9 UDP 视频验收（2026-09-10，8ce8a37）→ 等待 checkpoint（本 commit 完成）→ Runtime P0-1 修复 `get_robot_config_by_name` 前后端契约不一致（2026-09-17，d2c85a3）→ Runtime P0-2 视频解码链 panic=abort 修复（2026-09-18，ae15258）→ Runtime P0-3 FFmpeg stdin 有界写入修复（2026-09-18，本 commit）→ Runtime P0 全部完成 → M7 hidden 分支复验 + stale 鼠标按钮复活修复 + 文档收口（2026-09-19，本 commit）；下一步：Known Functional Gaps（均需明确任务指派后进行）。
 
 ## M7 复验记录（2026-09-19）
 
@@ -164,6 +165,19 @@ closure），分支 season-2027，真实验收 harness（scripts/mqtt-acceptance
   cargo check --locked --offline：PASS。
 - cargo test：仍为已知系统级缺陷（0xC0000139，见 P0-2 验证记录），仅记录。
 - build / 验收造成的 mqtt-proto.json、Cargo.toml 纯行尾变化已恢复。
+
+## M7 Acceptance Harness 对齐（2026-09-19）
+
+- M7 runtime VERIFIED；本轮仅修正验收工具与说明，未修改 runtime。
+- Windows + Tauri 2 + WebView2 原生最小化不保证 `visibilityState=hidden`；
+  `hidden` 场景改名为 `minimize`，PASS 依据 focus-loss safety invariant：
+  可信失焦、持续 neutral、键盘/鼠标按钮清零、恢复后 stale 抑制与 fresh 恢复。
+  visibilityState / document.hidden / visibilitychange 保留为 diagnostic。
+- 最新 real-machine acceptance：**PASS**，transport、Alt+Tab、native minimize、
+  stale suppression、fresh resume 全部通过；原生动作由 choreo.log 记录。
+  Evidence：`D:\Dev\temp\rm-mqtt-acceptance\20260919-163513-254`。
+- CDP mouse move 使用 `button: none`；stale 探针必须实际到达页面；
+  arm 最多两次（每次等待 8 秒），OS phase 等待 120 秒，避免无限重试。
 
 ## P0-3 验证记录（2026-09-18）
 

@@ -36,11 +36,11 @@ launcher 显式配置 D: Cargo/cache/temp、GNU、-g0、offline，不自动下�
 
 1. `alt-tab`：W+左键已由 CDP 置为按下状态，切至客户端后按 Alt+Tab 到其他普通窗口；不要人为按 W 或鼠标左键。
 2. `restore-alt-tab`：重新激活客户端。脚本自动检查旧 repeat/buttons 不恢复，再检查 fresh keydown/mousedown 生效。
-3. `hidden`：脚本通过现有应用 API 退出全屏并等待窗口变化后，再置入 W+左键；按提示最小化客户端，确认系统真的使 document.visibilityState 变成 hidden。不能修改 hasFocus/visibility 的返回值。
-4. `restore-hidden`：恢复并激活客户端，脚本自动检查 stale/fresh。
+3. `minimize`：脚本通过现有应用 API 退出全屏并等待窗口变化后，再置入 W+左键；按提示最小化客户端。Windows Tauri/WebView2 原生最小化不保证 Page Visibility API 进入 hidden（实测保持 visible、不触发 visibilitychange，仅可信 blur）；验收以窗口 focus-loss 后控制安全不变量为准（neutral 持续、keyboard/mouse buttons 清零），visibilityState 作为诊断项记录。不能修改 hasFocus/visibility 的返回值。
+4. `restore-minimize`：恢复并激活客户端，脚本自动检查 stale/fresh。
 
-CDP 只生成控制输入与读取真实 WebView 状态；失焦/hidden 必须来自原生 OS 动作。
-脚本检查可信 blur/visibilitychange 事件、持续 neutral、恢复后的旧输入抑制及 fresh input。
+CDP 只生成控制输入与读取真实 WebView 状态；失焦/最小化必须来自原生 OS 动作。
+脚本检查可信 blur/visibilitychange 事件、失焦期间持续 neutral（keyboard/mouse buttons 清零）、恢复后的旧输入抑制及 fresh input；visibilityState/visibilitychange 仅作平台行为诊断记录（见 2026-09-19 M7 复验：WebView2 最小化不触发 Page Visibility API）。
 允许最多 150 ms 观察窗口用于已在途帧；该阈值是本机测试容差，不是比赛安全延迟保证。
 
 ## 隔离方式
@@ -55,6 +55,7 @@ broker、编码、Tauri IPC、Rust rumqttc、worker、store 均为真实链路�
 
 - `result.json`：HEAD、每项判定、错误、开始/结束时间。
 - `events.jsonl`：broker 收到的原始 hex、独立 subscriber 解码、订阅和页面日志。
+- `choreo.json`：verify 在每个 OS 转换点写入的 phase 标记（`need-focus` / `away-*` / `restore-*` / `done`），供可选的原生 UI 自动化消费；人工执行时仍以控制台 `ACTION_REQUIRED` 提示为准。
 - `tauri.json`、`tauri.stdout.log`、`tauri.stderr.log`：实际启动配置和输出。
 - `source-before.json` / `source-after.json`：生产文件哈希检查。
 
