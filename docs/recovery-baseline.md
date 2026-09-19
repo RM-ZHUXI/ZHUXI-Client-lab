@@ -62,6 +62,23 @@ Runtime P0（已确认）:
 
 **Runtime P0: all resolved**（P0-1 / P0-2 / P0-3 均已修复并 commit）。
 
+**Runtime P0 phase: CLOSED**（2026-09-18 closure audit）：
+- 三个 commit（d2c85a3 / ae15258 / 48a1406）范围复审通过，无越界修改。
+- 视频生命周期全链复审（worker → SmartDecoder → GpuDecoder → stdin writer
+  → FFmpeg → Y4M reader → JPEG → stop/drop）：stdin writer 超时/写失败路径
+  kill 先于一切 join，无无限等待；stdout/Y4M reader 线程的阻塞 read 仅
+  阻塞自身（decode_to_yuv 走非阻塞 try_recv），kill 后管道关闭必然返回，
+  不拖死任何 stop/drop/join 路径——无新 P0。
+- 视频 runtime 路径 panic 复搜：残留 unwrap 均为内部不变量（spawn 后
+  piped take、锁中毒二阶场景、SystemTime 前置纪元）或测试专用，
+  无外部输入可触发的进程级 abort 路径。
+- 契约测试 tauri-command-contract.spec.ts 复审：动态解析 api-shim 全部
+  invoke 并比对 lib.rs generate_handler，api-shim 仍为全前端唯一
+  invoke 使用点，覆盖完整。
+- closure audit 验证：Vitest 66/66、cargo check、vue-tsc、npm build 全 PASS；
+  cargo test 仍因已知系统缺陷无法运行（见 P0-2 验证记录）。
+- 遗留（非 P0）：M7 hidden / visibilityState 仍 NOT_REVERIFIED。
+
 Known Functional Gaps（已知缺口，非丢失前正在做的任务）:
 - Telemetry 页纯 Mock（initSampleRobots 随机游走，零 MQTT 连接）
 - 复活指令（MessageWindow.vue 三按钮 TODO）
