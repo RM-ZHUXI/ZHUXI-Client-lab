@@ -240,8 +240,6 @@ function handleMouseMove(event: MouseEvent): void {
     leftButtonDown = (event.buttons & 1) !== 0
     rightButtonDown = (event.buttons & 2) !== 0
     midButtonDown = (event.buttons & 4) !== 0
-  } else if (event.buttons === 0) {
-    acceptMouseButtonsFromMovement = true
   }
 }
 
@@ -254,6 +252,12 @@ function handleMouseDown(event: MouseEvent): void {
   lastMouseClientX = event.clientX
   lastMouseClientY = event.clientY
   requestPointerLock()
+
+  // A trusted mousedown is fresh input: only it re-arms movement-based
+  // button tracking after a focus loss or capture (re)entry, so a button
+  // held across those transitions cannot resurrect from movement-carried
+  // button bits without a fresh press.
+  acceptMouseButtonsFromMovement = true
 
   if (event.button === 0) {
     leftButtonDown = true
@@ -276,10 +280,6 @@ function handleMouseUp(event: MouseEvent): void {
     midButtonDown = false
   } else if (event.button === 2) {
     rightButtonDown = false
-  }
-
-  if (event.buttons === 0) {
-    acceptMouseButtonsFromMovement = true
   }
 }
 
@@ -361,7 +361,10 @@ function enterCapture(): void {
 
   resetControlState()
   inputTrusted = isControlInputTrusted()
-  acceptMouseButtonsFromMovement = inputTrusted
+  // Capture (re)entry resets input state; movement-carried button bits must
+  // not resurrect a button held across the transition. Only a fresh trusted
+  // mousedown re-arms movement-based button tracking (see handleMouseDown).
+  acceptMouseButtonsFromMovement = false
   isCaptured.value = true
   startControlFrameTimer()
   emitNeutralFrame()

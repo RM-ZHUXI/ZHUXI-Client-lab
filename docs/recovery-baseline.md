@@ -14,19 +14,19 @@ Branch:
 season-2027（跟踪 origin/season-2027）
 
 HEAD:
-8ce8a37a24204e946e37a8566406cb6d59647f13
-（test(video): add reproducible udp video acceptance harness，2026-09-10）
+本 commit（M7 复验收口：stale 鼠标按钮复活修复 + 文档，2026-09-19）
+前一基线：3815c85（docs: close runtime p0 stabilization phase，2026-09-18）
 
 Last Confirmed Milestone:
 M9（UDP 视频传输验收，PASS，evidence：docs/milestone9-video-transport-result.md
  + scripts/video-acceptance/）
 
 Partial:
-M7 hidden / visibilityState NOT_REVERIFIED
-—— M7 焦点安全中，blur/Alt+Tab、stale input 不恢复、fresh input 均已真实验收
-（docs/mqtt-acceptance-20260909-result.json）；但最小化窗口时
-visibilitychange 不触发，hidden 分支始终未复验，为 M8.5 验收整体 exit 1 的
-唯一原因。M7 整体状态：TESTED / PARTIAL VERIFIED。
+无——M7 hidden 分支已于 2026-09-19 复验收口。复验中发现并修复了真实
+安全缺口（stale 鼠标按钮复活），并取证确认：本平台（WebView2/Tauri）
+最小化只触发可信 blur，不触发 visibilitychange（document.visibilityState
+保持 visible），「最小化 ⇒ document.hidden」属旧验收前提错误；安全不变量
+经 blur 路径实机闭环，M7 = VERIFIED。详见下方「M7 复验记录（2026-09-19）」。
 
 Waiting Gates:
 WAIT_PROTOCOL（2027 官方 wire schema / topics / protobuf 未发布）
@@ -77,7 +77,8 @@ Runtime P0（已确认）:
   invoke 使用点，覆盖完整。
 - closure audit 验证：Vitest 66/66、cargo check、vue-tsc、npm build 全 PASS；
   cargo test 仍因已知系统缺陷无法运行（见 P0-2 验证记录）。
-- 遗留（非 P0）：M7 hidden / visibilityState 仍 NOT_REVERIFIED。
+- 遗留（非 P0）：无——M7 hidden / visibilityState 已于 2026-09-19 复验收口
+  （见下方「M7 复验记录」）。
 
 Known Functional Gaps（已知缺口，非丢失前正在做的任务）:
 - Telemetry 页纯 Mock（initSampleRobots 随机游走，零 MQTT 连接）
@@ -104,15 +105,65 @@ Do Not Implement Yet（官方资料发布前禁止）:
 | M4 机器人名单 | VERIFIED |
 | M5 ControlIntent | VERIFIED |
 | M6 ControlSafetyPolicy | VERIFIED |
-| M7 失焦安全 | **TESTED / PARTIAL VERIFIED**（hidden 分支 NOT_REVERIFIED） |
+| M7 失焦安全 | **VERIFIED**（2026-09-19 实机复验收口；最小化在本平台走 blur 路径，详见 M7 复验记录） |
 | M8 场地档案 | VERIFIED |
-| M8.5 MQTT 回环验收 | VERIFIED（localhost 范围；hidden 项 NOT_REVERIFIED 归属 M7） |
+| M8.5 MQTT 回环验收 | VERIFIED（localhost 范围；原 hidden 项为错误验收前提，已随 M7 复验纠正） |
 | M9 UDP 视频验收 | VERIFIED（本机 2026 链路） |
 | M9+ / 2027 专属功能 | NOT_PRESENT（被 WAIT_PROTOCOL 有意挡住，非烂尾） |
 
 ## 恢复后的开发轨迹（高可信）
 
-M8.5 MQTT 验收（2026-09-09，67b44c5）→ M9 UDP 视频验收（2026-09-10，8ce8a37）→ 等待 checkpoint（本 commit 完成）→ Runtime P0-1 修复 `get_robot_config_by_name` 前后端契约不一致（2026-09-17，d2c85a3）→ Runtime P0-2 视频解码链 panic=abort 修复（2026-09-18，ae15258）→ Runtime P0-3 FFmpeg stdin 有界写入修复（2026-09-18，本 commit）→ Runtime P0 全部完成；下一步：M7 hidden 分支复验 / Known Functional Gaps（均需明确任务指派后进行）。
+M8.5 MQTT 验收（2026-09-09，67b44c5）→ M9 UDP 视频验收（2026-09-10，8ce8a37）→ 等待 checkpoint（本 commit 完成）→ Runtime P0-1 修复 `get_robot_config_by_name` 前后端契约不一致（2026-09-17，d2c85a3）→ Runtime P0-2 视频解码链 panic=abort 修复（2026-09-18，ae15258）→ Runtime P0-3 FFmpeg stdin 有界写入修复（2026-09-18，本 commit）→ Runtime P0 全部完成 → M7 hidden 分支复验 + stale 鼠标按钮复活修复 + 文档收口（2026-09-19，本 commit）；下一步：Known Functional Gaps（均需明确任务指派后进行；可选：修正 mqtt-acceptance harness 的 hidden 前提以匹配平台语义）。
+
+## M7 复验记录（2026-09-19）
+
+目标：验证「窗口最小化/隐藏后控制必须安全 neutral」，并判定 visibilitychange
+未触发是 runtime bug、平台语义还是旧验收前提错误。基线 3815c85（Runtime P0
+closure），分支 season-2027，真实验收 harness（scripts/mqtt-acceptance -Focus：
+真实 Tauri 客户端 + 本地 Aedes broker + CDP 附着，OS 转换由原生 UI 自动化执行）。
+
+### 发现并修复的真实缺口（情况 3：stale input 复活）
+- 现象（首轮复验取证，证据 D:\Dev\temp\rm-mqtt-acceptance\20260919-144354-683）：
+  alt-tab 失焦期间 neutral 正确；恢复后验证脚本仅派发携带按钮位的 mouseMoved
+  （无新 mousedown），leftButtonDown 复活并持续发布。
+- 根因：`acceptMouseButtonsFromMovement` 门槛（51a6767 引入）存在两条
+  「零按钮观察」重开路径（handleMouseMove / handleMouseUp 的 buttons===0
+  分支）。恢复窗口时操作手任何真实零按钮鼠标活动即可重开门槛，随后 move
+  事件携带的（失焦前持住的）按钮位即复活 stale 按钮，无需新按。
+- 最小修复（仅 src/components/RoboControl.vue，复用既有安全链）：删除两条
+  零按钮观察重开路径；门槛仅在可信 fresh mousedown（handleMouseDown）时
+  重开；enterCapture 亦不再无条件重开。统一语义：「失焦/捕获重入后，
+  move 携带的按钮位只有在新按下后才可信」。未改控制协议、MQTT 编码、
+  ControlIntent 数据模型。
+
+### 实机复验结果（修复后，证据 20260919-150343-041）
+- alt-tab 周期 PASS：失焦后 offscreen 全部帧 neutral；恢复后 stale 键盘/鼠标
+  按钮全零（fresh movement 产生的鼠标增量仍正常——移动是 fresh 输入，
+  按住状态必须新按才恢复）；fresh keydown+mousedown 后控制正常恢复。
+- hidden 周期：最小化 120 秒内 document.visibilityState 始终 visible、
+  visibilitychange 未触发（harness 的 hidden 门槛按其自身前提记录
+  NOT_REVERIFIED）；但可信 blur 稳定触发，最小化期间全部帧 neutral
+  （leftButtonDown=false、keyboardValue=0），W+左键持住状态被清除。
+
+### visibilityState 结论：平台语义 + 旧验收前提错误
+- 最小化实际事件：trusted blur（focus=false）；无 visibilitychange；
+  document.visibilityState 保持 visible。WebView2/Tauri 在宿主窗口最小化时
+  不会将页面置为 hidden——非本仓库 runtime bug。
+- 为什么事件差异不影响安全保证：客户端在 alt-tab 与最小化两种场景收到的事件
+  序列完全相同（仅 trusted blur），走同一 syncControlInputTrust → 清状态 →
+  forced neutral → 既有 publish 链；「最小化期间持续 neutral」与「恢复后
+  stale 不复活」均已实机取证（后者经与最小化完全相同的 blur 恢复路径验证）。
+  hidden 分支（visibilitychange / documentVisible）仍作为纵深防御保留
+  （Dashboard 发布链 applyControlSafetyPolicy + focusLossSafety.spec 锁定）。
+- 未为通过测试修改 runtime 或 harness；「最小化 ⇒ document.hidden 必须触发」
+  分类为错误验收前提（scripts/mqtt-acceptance 的 hidden 门槛在本平台永不可
+  满足，属已记录的平台差异）。
+
+### 验证
+- Vitest：66/66 PASS；vue-tsc --noEmit：PASS；npm run build：PASS；
+  cargo check --locked --offline：PASS。
+- cargo test：仍为已知系统级缺陷（0xC0000139，见 P0-2 验证记录），仅记录。
+- build / 验收造成的 mqtt-proto.json、Cargo.toml 纯行尾变化已恢复。
 
 ## P0-3 验证记录（2026-09-18）
 

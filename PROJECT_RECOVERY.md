@@ -233,7 +233,7 @@ DetectionService.vue 抓视频帧 → shm_detect_latest_mjpeg（直接复用 UDP
 8. MqttCommandPanel 调试指令路径**绕过 SafetyPolicy**（debug 工具，接受但需知晓）。
 9. H.264 帧识别后直接丢弃（无解码后端）；`get_decode_capabilities` 只报 h265/mjpeg。
 10. output_codec 硬编码 "mjpeg"（udp_bridge.rs:299）造成 6 处死代码分支（h265 IPC 直通链路不可达、接收循环级 decoder 残留）。
-11. M7 hidden 分支（最小化窗口）始终未复验；M8.5 验收整体 exit 1 即因该项 NOT_REVERIFIED。
+11. ~~M7 hidden 分支（最小化窗口）始终未复验~~ —— 已复验收口（2026-09-19，见 docs/recovery-baseline.md「M7 复验记录」）：最小化在本平台（WebView2/Tauri）只触发可信 blur、不触发 visibilitychange，属旧验收前提错误；安全不变量经 blur 路径实机闭环，M7 = VERIFIED。
 12. UDP `SO_REUSEADDR`（Windows UDP 上允许跨进程静默双绑）；进程退出即 `std::process::exit(0)`，Python AI 子进程可能残留。
 
 ### P2 级（架构债/安全）
