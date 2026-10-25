@@ -35,3 +35,5 @@ cargo check --locked --offline --manifest-path src-tauri/Cargo.toml
 提交聚焦一个目标。PR 说明应包括问题、行为变化、验证结果和未验证部分；测试未运行时写明原因。MQTT / 视频修改使用 [MQTT 验收包](scripts/mqtt-acceptance/README.md) / [视频验收包](scripts/video-acceptance/README.md) 补充真实链路证据。
 
 报告安全问题请先阅读 [SECURITY.md](SECURITY.md)。
+
+自动 CI 与上述必需检查对齐，并运行 Rust 测试；rustfmt / clippy 保留在 workflow_dispatch 的手动审计中。当前基线已有格式差异，格式债不应通过无关功能提交进行全仓混排。

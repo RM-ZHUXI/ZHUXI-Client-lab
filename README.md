@@ -38,8 +38,8 @@ RoboMaster 自定义客户端开发仓库，面向操作手与雷达客户端。
 
 ```powershell
 git lfs install
-git clone --branch season-2027 https://github.com/RM-ZHUXI/ZHUXI-Client-lab.git
-cd ZHUXI-Client-lab
+git clone --branch season-2027 https://github.com/RM-ZHUXI/ZHUXI-Client-lab.git D:\Dev\projects\ZHUXI-Client-lab
+cd D:\Dev\projects\ZHUXI-Client-lab
 git lfs pull
 git lfs fsck
 ```
@@ -97,7 +97,7 @@ cargo check --locked --offline --manifest-path src-tauri/Cargo.toml
 - [UDP 视频验收](scripts/video-acceptance/README.md)
 - [当前权威基线及验证限制](docs/recovery-baseline.md)
 
-本机历史 `cargo test` 存在 Windows 系统导出符号导致的可执行文件加载故障，不能把编译通过写成测试运行通过，详情见基线记录。GitHub Actions 的远端结果需以实际运行记录为准。
+本机历史 `cargo test` 存在 Windows 系统导出符号导致的可执行文件加载故障，不能把编译通过写成测试运行通过，详情见基线记录。GitHub Actions 的远端结果需以实际运行记录为准。自动 CI 执行 LFS 下载完整性校验、前端测试、类型检查、构建、冻结协议核对及 Rust 检查/测试；手动运行还会审计 rustfmt / clippy。当前基线存在历史格式差异，尚未做全仓格式整理。
 
 ## 架构与目录
 

@@ -11,7 +11,7 @@ Status:
  全部 runtime 使用中，由原有 64 个 characterization 测试与新增 2 个 IPC 契约测试锁定行为）
 
 Branch:
-season-2027（跟踪 origin/season-2027）
+season-2027（新仓库默认分支；本同步工作区跟踪 zhuxi/season-2027，保留原 origin/upstream）
 
 HEAD:
 本 commit（M7 acceptance harness 对齐，2026-09-19）
