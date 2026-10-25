@@ -8,7 +8,7 @@ Status:
 2027 Pre-Protocol Stable Baseline
 （2026 客户端基线已验证 + 5 个 2027 迁移边界就位：SeasonProtocolProfile /
  RobotIdentity·Roster / ControlIntent / ControlSafetyPolicy / FieldProfile，
- 全部 runtime 使用中，由 64 个 characterization 测试锁定行为）
+ 全部 runtime 使用中，由原有 64 个 characterization 测试与新增 2 个 IPC 契约测试锁定行为）
 
 Branch:
 season-2027（跟踪 origin/season-2027）

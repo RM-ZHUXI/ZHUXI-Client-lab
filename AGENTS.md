@@ -51,7 +51,7 @@ $env:CFLAGS = '-g0'; $env:CXXFLAGS = '-g0'               # gcc 8.1 需要关闭�
 ## 项目背景
 
 - RoboMaster 2027 赛季「逐曦战队」自定义客户端（操作手/雷达客户端）。
-- 仓库：origin `Rain-dust/rm-client-lab`，上游 `JNU-SHARK/SharkClient` v1.0.0（RoboMaster 2026，commit `e3be0ee`），GPL-3.0。
+- 同步目标：`RM-ZHUXI/ZHUXI-Client-lab`；原开发仓库 `Rain-dust/rm-client-lab`，上游 `JNU-SHARK/SharkClient` v1.0.0（RoboMaster 2026，commit `e3be0ee`），GPL-3.0。
 - 主开发分支：`season-2027`；`main` = 上游基线不动；`wip/milestone-8-field-profile` = 历史半成品存档（主线已有等价提交）。
 - 协议（`UDP-MQTT Server/proto/messages.proto`、`src/generated/mqtt-proto.json`）为冻结基线，不得猜测修改。
 - 官方 2027 协议发布前，禁止实现任何 2027 专属功能（TeamLink/Heavy/新场地等），见 `docs/2027-change-boundary.md` 与 ADR-002/003/004。
@@ -67,13 +67,13 @@ Tauri 2 桌面应用 = Vue3+Pinia 前端（`src/`）+ Rust 后端（`src-tauri/`
 3. `docs/recovery-baseline.md` — 当前基线状态的权威快照（阶段/HEAD/未复验项/禁实现清单）。
 4. `docs/files-to-read-first.md` — 源码阅读顺序。
 5. `docs/2027-change-boundary.md` + `docs/adr/` — 什么不能改。
-6. `src/protocol/season2026.ts` — 协议单一所有权，改它必须同步 64 个测试。
+6. `src/protocol/season2026.ts` — 协议单一所有权，改它必须同步相关回归测试（当前全套 66 个）。
 
 ### Agent 行为红线
 
 - 当前处于 **2027 Pre-Protocol Stable Baseline**：`WAIT_PROTOCOL` / `WAIT_RULES` 闸门生效，官方资料发布前禁止实现任何 2027 wire schema / topics / robot IDs / Heavy / 空中机器人 / TeamLink。
 - **不得看到 TODO 就自动实现**。代码中的 TODO（兵种指令/复活/买弹/Telemetry 等）是 Known Functional Gaps，需要明确任务指派才处理。
-- M7 hidden/visibilityState 分支 NOT_REVERIFIED——涉及焦点安全逻辑的改动需先复验该分支。
+- M7 已于 2026-09-19 实机复验收口；本机最小化走可信 blur 路径。涉及焦点安全逻辑的改动需重跑 Alt+Tab / 原生最小化与 stale 输入验收，见 `docs/recovery-baseline.md`。
 - 不得猜测官方 2027 协议；无法从代码确认的事项标记「无法从当前仓库确认」。
 
 ## 不能随便修改的模块
@@ -87,7 +87,7 @@ Tauri 2 桌面应用 = Vue3+Pinia 前端（`src/`）+ Rust 后端（`src-tauri/`
 
 ```powershell
 # 环境变量先按上文 Storage Policy 设置
-node_modules\.bin\vitest.cmd run            # 64 个测试，必须全过
+node_modules\.bin\vitest.cmd run            # 66 个测试，必须全过
 node_modules\.bin\vue-tsc.cmd --noEmit     # 类型检查
 npm run build                              # 前端构建
 cargo check --locked --offline --manifest-path src-tauri\Cargo.toml
@@ -95,8 +95,11 @@ cargo check --locked --offline --manifest-path src-tauri\Cargo.toml
 
 `npm run tauri dev` 可实机运行（增量 ~35s）。验收复现工具：`scripts/mqtt-acceptance/`、`scripts/video-acceptance/`（各自 README 有步骤）。
 
-## 当前开发状态（2026-09-17 恢复审计后）
+## 当前开发状态（2026-10-25 文档核对；运行基线见 recovery-baseline）
 
-- 里程碑验证状态：M0、M3–M6、M8、M8.5、M9 已完成相应验证（含真实 MQTT 回环、UDP 视频验收）；**M7 为 TESTED / PARTIAL VERIFIED —— Alt+Tab 路径已验证，hidden/visibilityState 仍 NOT_REVERIFIED**；M1/M2 为文档/设计成果。2026 基线可运行，2027 功能 0%（有意等待官方协议）。
-- 遗留待办（P0）：① M9 checkpoint（6 份未跟踪 docs + package.json 意外元数据待处理）；② 前端调用了不存在的 `get_robot_config_by_name` 命令；③ 解码路径 `expect` 在 panic=abort 下会闪退；④ M7 hidden（最小化）分支未复验。详见 `PROJECT_RECOVERY.md` §10–11。
-- 已知半成品：Telemetry 页纯 Mock、兵种特殊指令/复活/买弹全 TODO、mqttConfig 不持久化、`globalState` 死层。
+- 工作区同步前 HEAD：`a0d62a0`，主开发分支 `season-2027`。仓库同步不实现新 runtime 功能。
+- M0、M3–M9（含 M8.5）已完成相应验证；M7 已于 2026-09-19 完成真实 Alt+Tab、原生最小化、stale 输入抑制与 fresh 恢复验收。M1/M2 为文档/设计成果。
+- Runtime P0 三项已修复，阶段 CLOSED；早期 PROJECT_RECOVERY 的未提交文件、P0 与 M7 结论是历史快照，后续状态以 `docs/recovery-baseline.md` 为准。
+- 当前前端回归为 7 个测试文件 / 66 用例。本机 cargo test 曾因系统加载缺陷无法运行，不能将编译通过视为测试运行通过。
+- 2026 基线可运行，2027 专属功能仍为 0%（有意等待官方资料）。
+- 已知半成品：Telemetry 页纯 Mock、兵种特殊指令/复活/买弹全 TODO、mqttConfig 不持久化、`globalState` 死层。不得在本次仓库同步中自动实现。

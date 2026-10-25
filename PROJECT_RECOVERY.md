@@ -1,5 +1,7 @@
 # PROJECT_RECOVERY — RoboMaster 自定义客户端项目恢复报告
 
+> 历史审计快照（2026-09-17）。后续 Runtime P0 修复、M7 实机验收及工作区状态已更新；开始开发请以 [docs/recovery-baseline.md](docs/recovery-baseline.md) 为准。2026-10-25 仓库同步说明见 [repository-migration.md](docs/repository-migration.md)。
+
 恢复审计日期：2026-09-17（Asia/Shanghai）
 审计性质：只读恢复 + 本轮复验（仅运行测试与 cargo check，未修改任何生产代码）
 背景：原 Codex 账号丢失，全部对话与开发上下文失联。本报告以代码仓库本身为最可信事实来源，结合 Git 历史与 docs/ 下 42 份既有文档重建项目状态。

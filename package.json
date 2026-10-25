@@ -33,7 +33,9 @@
     "verify:mqtt-proto": "node scripts/verify-mqtt-proto.mjs",
     "test:protocol": "vitest run src/protocol/__tests__/season2026.spec.ts",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test": "vitest run",
+    "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
     "@oneidentity/zstd-js": "^1.0.3",
@@ -59,5 +61,18 @@
     "vite": "^6.0.3",
     "vitest": "^3.2.4",
     "vue-tsc": "^2.1.10"
-  }
+  },
+  "description": "逐曦战队 RoboMaster 自定义客户端：基于 SharkClient 的 Tauri 2 / Vue 3 / Rust 开发基线",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RM-ZHUXI/ZHUXI-Client-lab.git"
+  },
+  "homepage": "https://github.com/RM-ZHUXI/ZHUXI-Client-lab#readme",
+  "bugs": {
+    "url": "https://github.com/RM-ZHUXI/ZHUXI-Client-lab/issues"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "contributors": [
+    "RM-ZHUXI contributors"
+  ]
 }

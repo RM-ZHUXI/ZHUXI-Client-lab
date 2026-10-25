@@ -75,3 +75,11 @@ resources/ffmpeg-linux/
 
 # Vendored FFmpeg static libs (re-built via scripts/build-ffmpeg-minimal*)
 src-tauri/vendor/ffmpeg-static/
+
+# Local credentials and runtime-only environments
+.env
+.env.*
+!.env.example
+AI Server/
+SharkVisionLiteServer/
+.sync/
